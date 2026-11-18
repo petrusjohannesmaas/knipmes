@@ -1,0 +1,14 @@
+DEFERRED
+OUT OF SCOPE
+- 18 November 2026 | #1 | Every idea in the future-feature and deferred lists, including Settings, Dashboard and Docker. | Not part of the MVP.
+- 18 November 2026 | #1 | Section groups in the sidebar. | The sidebar shows tool titles only.
+- 18 November 2026 | #1 | Toolchain checks against the versions a project asks for. | Toolchains compares installed against latest only.
+- 18 November 2026 | #1 | Languages beyond Node, Rust, Python and Go. | A later issue can add one.
+- 18 November 2026 | #1 | Installing or updating toolchains. | Toolchains is read-only.
+- 18 November 2026 | #1 | Editing, adding or deleting timers and cron entries, and a plain-English cron explainer. | Timers & Cron is read-only.
+- 18 November 2026 | #1 | Other users' crontabs, and a real last-run time for cron entries. | Cron keeps no run record.
+- 18 November 2026 | #1 | Open files and network connections in the process inspector. | Costs more work and needs extra rights.
+- 18 November 2026 | #1 | Remembering the last tool used. | Needs Settings.
+- 18 November 2026 | #1 | Prompting for a password to act on other users' processes. | No sudo, pkexec or root helper.
+DECISIONS
+NOTES
