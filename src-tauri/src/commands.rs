@@ -9,6 +9,7 @@ use tauri::ipc::Channel;
 
 use crate::machine::Host;
 use crate::ping::{self, Kind, RunEvent, RunHandle};
+use crate::processes::{self, ProcessDetail, ProcessRow, Sampler};
 
 /// The run a window may stop. Only one runs at a time.
 #[derive(Clone, Default)]
@@ -96,4 +97,41 @@ pub fn start_net_run(
 #[tauri::command]
 pub fn stop_net_run(id: u32, runs: State<'_, NetRuns>) {
     runs.stop(id);
+}
+
+/// The process sampler, kept between reads so CPU is the change since the
+/// last one.
+pub type ProcessSampler = Mutex<Sampler>;
+
+/// Every process this user can see.
+#[tauri::command]
+pub fn list_processes(sampler: State<'_, ProcessSampler>) -> Vec<ProcessRow> {
+    let mut sampler = sampler
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    processes::list(&Host, &mut sampler)
+}
+
+/// Send SIGTERM, or SIGKILL when `force` is set.
+#[tauri::command]
+pub fn kill_process(pid: u32, force: bool) -> Result<(), String> {
+    processes::kill(&Host, pid, force).map_err(|error| error.to_string())
+}
+
+/// Change a process's nice value.
+#[tauri::command]
+pub fn renice_process(pid: u32, nice: i32) -> Result<(), String> {
+    processes::renice(&Host, pid, nice).map_err(|error| error.to_string())
+}
+
+/// Everything the inspect panel shows for one process.
+#[tauri::command]
+pub fn inspect_process(
+    sampler: State<'_, ProcessSampler>,
+    pid: u32,
+) -> Result<ProcessDetail, String> {
+    let sampler = sampler
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    processes::inspect(&Host, &sampler, pid).map_err(|error| error.to_string())
 }

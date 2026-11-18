@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod machine;
 pub mod ping;
+pub mod processes;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,9 +16,14 @@ pub fn run() {
 
     builder
         .manage(commands::NetRuns::default())
+        .manage(commands::ProcessSampler::default())
         .invoke_handler(tauri::generate_handler![
             commands::start_net_run,
-            commands::stop_net_run
+            commands::stop_net_run,
+            commands::list_processes,
+            commands::kill_process,
+            commands::renice_process,
+            commands::inspect_process
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
