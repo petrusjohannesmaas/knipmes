@@ -3,6 +3,7 @@ pub mod machine;
 pub mod network;
 pub mod ping;
 pub mod processes;
+pub mod services;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -26,7 +27,9 @@ pub fn run() {
             commands::renice_process,
             commands::inspect_process,
             commands::network_info,
-            commands::public_ip
+            commands::public_ip,
+            commands::list_services,
+            commands::service_action
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

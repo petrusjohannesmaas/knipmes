@@ -95,3 +95,38 @@ export async function networkInfo(): Promise<NetworkInfo> {
 export async function publicIp(): Promise<string | null> {
   return invoke<string | null>('public_ip');
 }
+
+export type ServiceScope = 'system' | 'user';
+
+export type ServiceAction = 'start' | 'stop' | 'enable' | 'disable';
+
+export type ServiceUnit = {
+  name: string;
+  scope: ServiceScope;
+  active: string;
+  enabled: string;
+};
+
+export type ServiceList = {
+  units: ServiceUnit[];
+  errors: string[];
+};
+
+export type ServiceState = {
+  active: string;
+  enabled: string;
+};
+
+/** The system and user `.service` units. */
+export async function listServices(): Promise<ServiceList> {
+  return invoke<ServiceList>('list_services');
+}
+
+/** Start, stop, enable or disable a unit, and return its new state. */
+export async function serviceAction(
+  scope: ServiceScope,
+  name: string,
+  action: ServiceAction,
+): Promise<ServiceState> {
+  return invoke<ServiceState>('service_action', { scope, name, action });
+}

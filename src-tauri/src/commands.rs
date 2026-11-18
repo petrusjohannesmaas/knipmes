@@ -11,6 +11,7 @@ use crate::machine::Host;
 use crate::network::{self, NetworkInfo};
 use crate::ping::{self, Kind, RunEvent, RunHandle};
 use crate::processes::{self, ProcessDetail, ProcessRow, Sampler};
+use crate::services::{self, Action, Scope, ServiceList, UnitState};
 
 /// The run a window may stop. Only one runs at a time.
 #[derive(Clone, Default)]
@@ -147,4 +148,16 @@ pub fn network_info() -> NetworkInfo {
 #[tauri::command]
 pub fn public_ip() -> Option<String> {
     network::public_ip(&Host)
+}
+
+/// The system and user `.service` units.
+#[tauri::command]
+pub fn list_services() -> ServiceList {
+    services::list(&Host)
+}
+
+/// Start, stop, enable or disable a unit, and return its new state.
+#[tauri::command]
+pub fn service_action(scope: Scope, name: String, action: Action) -> Result<UnitState, String> {
+    services::act(&Host, scope, &name, action)
 }
