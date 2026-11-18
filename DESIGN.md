@@ -55,5 +55,6 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 - Run all three suites with `npx vitest run`, `npm run build && cargo test --manifest-path src-tauri/Cargo.toml` and `npm run test:e2e`.
 - `npm run test:e2e` builds with `tauri build --debug --no-bundle --features wdio --config src-tauri/tauri.wdio.json`, then runs `GDK_BACKEND=x11 xvfb-run -a wdio run wdio.conf.ts`. The WebdriverIO plugins sit behind the `wdio` Cargo feature, so a release binary carries none of them. Every `@wdio/*` package stays on 9.x.
 - The embedded WebDriver port is 4661, so runs do not clash with other Tauri projects.
+- The service launches the app once for the whole run, and every spec's session drives that same window. Before each spec, the harness reloads the webview so the frontend starts on Ping & Traceroute, the page a launch shows, without relaunching the app.
 - End-to-end scenarios only read the machine, apart from killing a `sleep` process the scenario started itself. They never change units, crontabs or other processes.
 - `npm run desktop:bundle` builds a release binary with `scripts/bundle-desktop.sh` and stages it in `~/bundles/knipmes/`, ready to install on a machine.
