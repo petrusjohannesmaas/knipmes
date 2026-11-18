@@ -1,0 +1,45 @@
+[package]
+name = "knipmes"
+version = "0.1.0"
+description = "Knipmes, a window of small system tools"
+authors = ["Petrus Maas"]
+license = ""
+repository = ""
+edition = "2024"
+rust-version = "1.90"
+
+[lib]
+name = "knipmes_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.1", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+ureq = "3"
+thiserror = "2"
+
+# The WebdriverIO plugins are behind an optional feature, so a normal build
+# never compiles them.
+[features]
+wdio = ["dep:tauri-plugin-wdio", "dep:tauri-plugin-wdio-webdriver"]
+
+[dependencies.tauri-plugin-wdio]
+version = "1"
+optional = true
+
+[dependencies.tauri-plugin-wdio-webdriver]
+version = "1"
+optional = true
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

@@ -1,0 +1,55 @@
+@import 'tailwindcss' source('./');
+
+@theme {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+  --background: #f6f5f3;
+  --foreground: #1c1b19;
+  --sidebar: #e9e7e3;
+  --muted: #6b6862;
+  --border: #d7d3cc;
+  --accent: #3584e4;
+  --accent-foreground: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1b19;
+    --foreground: #ece9e4;
+    --sidebar: #141312;
+    --muted: #a29d95;
+    --border: #2f2d2a;
+    --accent: #78aeed;
+    --accent-foreground: #101010;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
