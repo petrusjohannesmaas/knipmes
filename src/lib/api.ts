@@ -61,3 +61,37 @@ export async function reniceProcess(pid: number, nice: number): Promise<void> {
 export async function inspectProcess(pid: number): Promise<ProcessDetail> {
   return invoke<ProcessDetail>('inspect_process', { pid });
 }
+
+export type NetInterface = {
+  name: string;
+  state: string;
+  mac: string | null;
+};
+
+export type NetAddress = {
+  interface: string;
+  address: string;
+};
+
+export type Tailscale =
+  | { state: 'Connected'; ip: string }
+  | { state: 'Disconnected' }
+  | { state: 'NotInstalled' };
+
+export type NetworkInfo = {
+  interfaces: NetInterface[];
+  addresses: NetAddress[];
+  gateway: string | null;
+  dns: string[];
+  tailscale: Tailscale;
+};
+
+/** The local interfaces, addresses, gateway, DNS servers and Tailscale state. */
+export async function networkInfo(): Promise<NetworkInfo> {
+  return invoke<NetworkInfo>('network_info');
+}
+
+/** The public IP, or null when the machine is offline. */
+export async function publicIp(): Promise<string | null> {
+  return invoke<string | null>('public_ip');
+}

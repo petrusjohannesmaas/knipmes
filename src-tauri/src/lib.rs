@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod machine;
+pub mod network;
 pub mod ping;
 pub mod processes;
 
@@ -23,7 +24,9 @@ pub fn run() {
             commands::list_processes,
             commands::kill_process,
             commands::renice_process,
-            commands::inspect_process
+            commands::inspect_process,
+            commands::network_info,
+            commands::public_ip
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

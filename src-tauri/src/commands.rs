@@ -8,6 +8,7 @@ use tauri::State;
 use tauri::ipc::Channel;
 
 use crate::machine::Host;
+use crate::network::{self, NetworkInfo};
 use crate::ping::{self, Kind, RunEvent, RunHandle};
 use crate::processes::{self, ProcessDetail, ProcessRow, Sampler};
 
@@ -134,4 +135,16 @@ pub fn inspect_process(
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     processes::inspect(&Host, &sampler, pid).map_err(|error| error.to_string())
+}
+
+/// The local interfaces, addresses, gateway, DNS servers and Tailscale state.
+#[tauri::command]
+pub fn network_info() -> NetworkInfo {
+    network::info(&Host)
+}
+
+/// The public IP, or `None` when the machine is offline.
+#[tauri::command]
+pub fn public_ip() -> Option<String> {
+    network::public_ip(&Host)
 }
