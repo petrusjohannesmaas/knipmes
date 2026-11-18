@@ -151,7 +151,7 @@ fn first_version(text: &str) -> Option<String> {
             continue;
         }
         let start = index;
-        let mut end = digits_end(bytes, index);
+        let end = digits_end(bytes, index);
         if end < bytes.len() && bytes[end] == b'.' {
             let minor_end = digits_end(bytes, end + 1);
             if minor_end > end + 1 {
