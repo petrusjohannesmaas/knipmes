@@ -1,2 +1,99 @@
 //! Thin `#[tauri::command]` wrappers that call the tool modules with the host
 //! machine. The tools add theirs here.
+
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread;
+
+use tauri::State;
+use tauri::ipc::Channel;
+
+use crate::machine::Host;
+use crate::ping::{self, Kind, RunEvent, RunHandle};
+
+/// The run a window may stop. Only one runs at a time.
+#[derive(Clone, Default)]
+pub struct NetRuns(Arc<Mutex<Runs>>);
+
+#[derive(Default)]
+struct Runs {
+    next_id: u32,
+    current: Option<(u32, Arc<RunHandle>)>,
+}
+
+impl NetRuns {
+    fn runs(&self) -> MutexGuard<'_, Runs> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Register a new run, stopping the one before it.
+    fn begin(&self) -> (u32, Arc<RunHandle>) {
+        let mut runs = self.runs();
+        if let Some((_, previous)) = runs.current.take() {
+            previous.stop();
+        }
+        runs.next_id += 1;
+        let id = runs.next_id;
+        let handle = Arc::new(RunHandle::new());
+        runs.current = Some((id, Arc::clone(&handle)));
+        (id, handle)
+    }
+
+    fn finish(&self, id: u32) {
+        let mut runs = self.runs();
+        if runs
+            .current
+            .as_ref()
+            .is_some_and(|(current, _)| *current == id)
+        {
+            runs.current = None;
+        }
+    }
+
+    fn stop(&self, id: u32) {
+        let runs = self.runs();
+        if let Some((current, handle)) = runs.current.as_ref()
+            && *current == id
+        {
+            handle.stop();
+        }
+    }
+}
+
+/// Start a ping or traceroute run and stream its events to the page.
+#[tauri::command]
+pub fn start_net_run(
+    kind: Kind,
+    host: String,
+    on_event: Channel<RunEvent>,
+    runs: State<'_, NetRuns>,
+) -> Result<u32, String> {
+    let host = ping::validate_host(&host)
+        .map_err(|error| error.to_string())?
+        .to_string();
+    let (id, handle) = runs.begin();
+    let runs = runs.inner().clone();
+
+    thread::spawn(move || {
+        if let Err(error) = ping::run(&Host, kind, &host, &handle, |event| {
+            let _ = on_event.send(event);
+        }) {
+            // Once the run has started, the channel is the only way back to the
+            // page, so the error arrives as an output line followed by a done.
+            let _ = on_event.send(RunEvent::Line {
+                text: error.to_string(),
+            });
+            let _ = on_event.send(RunEvent::Done { reachable: None });
+        }
+        runs.finish(id);
+    });
+
+    Ok(id)
+}
+
+/// Stop the run with this id, if it is still going.
+#[tauri::command]
+pub fn stop_net_run(id: u32, runs: State<'_, NetRuns>) {
+    runs.stop(id);
+}

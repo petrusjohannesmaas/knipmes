@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod machine;
+pub mod ping;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -13,6 +14,11 @@ pub fn run() {
         .plugin(tauri_plugin_wdio_webdriver::init());
 
     builder
+        .manage(commands::NetRuns::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::start_net_run,
+            commands::stop_net_run
+        ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
 }
