@@ -144,3 +144,49 @@ export type Toolchain = {
 export async function toolchains(): Promise<Toolchain[]> {
   return invoke<Toolchain[]>('toolchains');
 }
+
+export type TimerScope = 'system' | 'user';
+
+export type Timer = {
+  name: string;
+  scope: TimerScope;
+  schedule: string;
+  activates: string;
+  /** The last run in Unix seconds, or null when it never ran. */
+  last_run: number | null;
+  /** The next run in Unix seconds, or null when it will not run again. */
+  next_run: number | null;
+};
+
+export type TimerList = {
+  timers: Timer[];
+  errors: string[];
+};
+
+export type NextRun =
+  | { state: 'At'; at: string }
+  | { state: 'AtBoot' }
+  | { state: 'Unknown' };
+
+export type CronEntry = {
+  source: string;
+  user: string;
+  schedule: string;
+  command: string;
+  next_run: NextRun;
+};
+
+export type CronList = {
+  entries: CronEntry[];
+  errors: string[];
+};
+
+/** Every system and user systemd timer. */
+export async function listTimers(): Promise<TimerList> {
+  return invoke<TimerList>('list_timers');
+}
+
+/** The crontab entries of this user and the system files. */
+export async function listCron(): Promise<CronList> {
+  return invoke<CronList>('list_cron');
+}

@@ -12,6 +12,7 @@ use crate::network::{self, NetworkInfo};
 use crate::ping::{self, Kind, RunEvent, RunHandle};
 use crate::processes::{self, ProcessDetail, ProcessRow, Sampler};
 use crate::services::{self, Action, Scope, ServiceList, UnitState};
+use crate::timers::{self, CronList, TimerList};
 use crate::toolchains::{self, Toolchain};
 
 /// The run a window may stop. Only one runs at a time.
@@ -168,4 +169,16 @@ pub fn service_action(scope: Scope, name: String, action: Action) -> Result<Unit
 pub fn toolchains() -> Vec<Toolchain> {
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".to_string());
     toolchains::list(&Host, &shell)
+}
+
+/// Every system and user systemd timer.
+#[tauri::command]
+pub fn list_timers() -> TimerList {
+    timers::timers(&Host)
+}
+
+/// The crontab entries of this user and the system files.
+#[tauri::command]
+pub fn list_cron() -> CronList {
+    timers::cron(&Host)
 }

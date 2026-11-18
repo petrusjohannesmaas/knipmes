@@ -4,6 +4,7 @@ pub mod network;
 pub mod ping;
 pub mod processes;
 pub mod services;
+pub mod timers;
 pub mod toolchains;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -31,7 +32,9 @@ pub fn run() {
             commands::public_ip,
             commands::list_services,
             commands::service_action,
-            commands::toolchains
+            commands::toolchains,
+            commands::list_timers,
+            commands::list_cron
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
