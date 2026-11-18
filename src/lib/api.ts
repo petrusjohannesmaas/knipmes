@@ -130,3 +130,17 @@ export async function serviceAction(
 ): Promise<ServiceState> {
   return invoke<ServiceState>('service_action', { scope, name, action });
 }
+
+export type Installed = { state: 'Version'; version: string } | { state: 'NotInstalled' };
+
+export type Toolchain = {
+  name: string;
+  installed: Installed;
+  latest: string | null;
+  warn: boolean;
+};
+
+/** The installed and latest versions of Node, Rust, Python and Go. */
+export async function toolchains(): Promise<Toolchain[]> {
+  return invoke<Toolchain[]>('toolchains');
+}
