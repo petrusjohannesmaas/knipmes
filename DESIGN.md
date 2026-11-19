@@ -8,7 +8,7 @@ Tauri 2 (Rust) with Svelte 5 (runes) on Vite, Tailwind 4 and `@lucide/svelte`. T
 
 ## Window
 
-A sidebar on the left lists the tools by title, with no section headings, in this order: Ping & Traceroute, Processes, Network Info, Services, Toolchains, Timers & Cron. The open tool's title is highlighted (`aria-current="page"`). The app opens on Ping & Traceroute. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`.
+A sidebar on the left lists the tools by title, with no section headings, in this order: Ping & Traceroute, Processes, Network Info, Services, Toolchains, Timers & Cron. The open tool's title is highlighted (`aria-current="page"`). The app opens on Ping & Traceroute. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`. Dates show as "18 November 2026, 10:15", in 24-hour time, through the one formatter in `src/lib/dates.ts`.
 
 ## Backend
 
@@ -20,6 +20,7 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 | `ping.rs` | Host validation, ping and traceroute runs, parsing their output, Stop |
 | `processes.rs` | The process list from `/proc`, CPU between samples, kill, renice, inspect |
 | `network.rs` | Addresses, interfaces, gateway, DNS, Tailscale, the public IP |
+| `systemctl.rs` | The system and user `Scope`, running `systemctl` in a scope, its error text, and the error list a failing scope adds to |
 | `services.rs` | System and user `.service` units, start, stop, enable, disable |
 | `toolchains.rs` | Installed and latest versions of Node, Rust, Python and Go |
 | `timers.rs` | System and user systemd timers, crontab entries and their next runs |
@@ -31,6 +32,7 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 
 - `Host` refuses to run `sudo`, `pkexec`, `su`, `doas` and `run0`. The app never runs anything as another user.
 - A program that is not installed comes back as a distinct "not found" error, so a tool can say which package to install.
+- A streamed command yields its stderr lines as well as its stdout lines, so error text such as ping's "Name or service not known" reaches the page.
 - A command that exits non-zero returns its trimmed stderr, which the page shows as the system's refusal.
 - HTTP uses `ureq`. The app makes exactly two kinds of request: Cloudflare's trace (`https://1.1.1.1/cdn-cgi/trace`) when Network Info opens or refreshes, and endoflife.date (`https://endoflife.date/api/<product>.json`) when Toolchains opens. Nothing is fetched at start.
 
@@ -39,16 +41,16 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 - Arguments that come from the page (a host, a unit name, a PID, a nice value) are validated in Rust before any command runs, and are passed as single arguments, never through a shell.
 - Ping runs `ping -c 4 HOST` and traceroute runs `traceroute HOST`. Each output line goes to the page through a Tauri `Channel` as it arrives, and Stop kills the child process.
 - Processes are read from `/proc`. CPU is the change in `utime + stime` between two samples divided by the wall time between them, with 100 clock ticks per second. Users come from `/etc/passwd`. Kill runs `kill -s TERM|KILL PID` and renice runs `renice -n N -p PID`.
-- Services and timers ask `systemctl` for system and `--user` scopes separately. A scope that fails does not hide the other.
-- Toolchains reads installed versions through the user's login shell as `$SHELL -lic '<tool> --version'`, because an app opened from the launcher does not get the terminal's PATH and nvm loads only in an interactive shell. Latest is the newest release on endoflife.date, and for Node the newest cycle whose LTS date has passed. An installed version lower than latest warns, and a newer one does not.
-- Cron entries come from `crontab -l`, `/etc/crontab` and `/etc/cron.d/*`. The next run is calculated with `croner` in local time. Cron keeps no run record, so the last run is "not recorded".
+- Services and timers ask `systemctl` for system and `--user` scopes separately, through `systemctl.rs`. A scope that fails, or prints output that is not valid JSON, adds a note to the list's errors and does not hide the other scope.
+- Toolchains reads installed versions through the user's login shell as `$SHELL -lic '<command>'` (`node --version`, `rustc --version`, `python3 --version`, `go version`), because an app opened from the launcher does not get the terminal's PATH and nvm loads only in an interactive shell. Latest is the newest release on endoflife.date, and for Node the newest cycle whose LTS date has passed. An installed version lower than latest warns, and a newer one does not.
+- Cron entries come from `crontab -l`, `/etc/crontab` and the files in `/etc/cron.d` whose names cron reads (letters, digits, `_` and `-` only, so `.placeholder` and `*.dpkg-old` are skipped). The next run is calculated with `croner` in local time. Cron keeps no run record, so the last run is "not recorded".
 
 ## Tests
 
 | Layer | Command | Covers |
 |---|---|---|
 | Rust unit | `cargo test --manifest-path src-tauri/Cargo.toml` | Each tool module against `FakeMachine` |
-| Frontend unit and component | `npx vitest run` | Pages in jsdom with `@testing-library/svelte`, with `mockIPC` faking the backend |
+| Frontend unit and component | `npx vitest run` | Pages in jsdom with `@testing-library/svelte`, with `mockIPC` faking the backend. Tests run in the `Africa/Johannesburg` time zone, so date checks give the same answer on every machine |
 | End-to-end | `npm run test:e2e` | Gherkin scenarios in `features/` run by WebdriverIO and Cucumber against a debug build |
 
 - Run one Vitest test with `npx vitest run src/path/file.test.ts -t "name"`. Run the Rust tests with `cargo test --manifest-path src-tauri/Cargo.toml` and the end-to-end suite with `npm run test:e2e`, after `npm ci`.
