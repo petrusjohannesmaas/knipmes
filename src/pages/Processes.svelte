@@ -1,5 +1,6 @@
 <script lang="ts">
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+  import { dateText } from '$lib/dates';
   import {
     inspectProcess,
     killProcess,
@@ -200,7 +201,7 @@
           <dd data-testid="inspect-nice">{detail.nice}</dd>
           <dt class="text-muted">Started</dt>
           <dd data-testid="inspect-start-time">
-            {new Date(detail.start_time * 1_000).toLocaleString()}
+            {dateText(new Date(detail.start_time * 1_000))}
           </dd>
           <dt class="text-muted">Threads</dt>
           <dd data-testid="inspect-threads">{detail.threads}</dd>

@@ -29,13 +29,8 @@ pub struct ProcessRow {
 /// Everything the inspect panel shows.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProcessDetail {
-    pub pid: u32,
-    pub name: String,
-    pub user: String,
-    pub cpu: f64,
-    pub memory_bytes: u64,
-    pub nice: i32,
-    pub command_line: String,
+    #[serde(flatten)]
+    pub row: ProcessRow,
     pub ppid: u32,
     pub state: String,
     /// Unix seconds.
@@ -61,9 +56,6 @@ pub fn list(machine: &impl Machine, sampler: &mut Sampler) -> Vec<ProcessRow> {
     let users = read_users(machine);
     let names = machine.read_dir("/proc").unwrap_or_default();
     let now = machine.now();
-    let elapsed = sampler.taken.map(|taken| {
-        now.signed_duration_since(taken).num_milliseconds() as f64 / 1_000.0
-    });
     let uptime = uptime(machine);
     let mut rows = Vec::new();
     let mut previous = HashMap::new();
@@ -77,22 +69,9 @@ pub fn list(machine: &impl Machine, sampler: &mut Sampler) -> Vec<ProcessRow> {
         let Some(sample) = read_sample(machine, pid, &users) else {
             continue;
         };
-        let cpu = match (sampler.previous.get(&pid), elapsed) {
-            (Some(before), Some(seconds)) if seconds > 0.0 => {
-                percent(sample.ticks.saturating_sub(*before), seconds)
-            }
-            _ => lifetime_average(&sample, uptime),
-        };
+        let cpu = cpu_for(sampler, &sample, now, uptime);
         previous.insert(pid, sample.ticks);
-        rows.push(ProcessRow {
-            pid: sample.pid,
-            name: sample.name,
-            user: sample.user,
-            cpu,
-            memory_bytes: sample.memory_bytes,
-            nice: sample.nice,
-            command_line: sample.command_line,
-        });
+        rows.push(row_from(&sample, cpu));
     }
 
     sampler.previous = previous;
@@ -111,12 +90,17 @@ pub enum ProcessError {
     Machine(String),
     #[error("process {0} is no longer running")]
     Gone(u32),
+    #[error("0 is not a process that can be signalled or reniced.")]
+    InvalidPid,
     #[error("{0} is not a valid nice value. It must be from -20 to 19.")]
     InvalidNice(i32),
 }
 
 /// Send SIGTERM, or SIGKILL when `force` is set.
 pub fn kill(machine: &impl Machine, pid: u32, force: bool) -> Result<(), ProcessError> {
+    if pid == 0 {
+        return Err(ProcessError::InvalidPid);
+    }
     let signal = if force { "KILL" } else { "TERM" };
     let output = machine
         .run("kill", &["-s", signal, &pid.to_string()])
@@ -126,6 +110,9 @@ pub fn kill(machine: &impl Machine, pid: u32, force: bool) -> Result<(), Process
 
 /// Change the process's nice value.
 pub fn renice(machine: &impl Machine, pid: u32, nice: i32) -> Result<(), ProcessError> {
+    if pid == 0 {
+        return Err(ProcessError::InvalidPid);
+    }
     if !(-20..=19).contains(&nice) {
         return Err(ProcessError::InvalidNice(nice));
     }
@@ -152,30 +139,46 @@ pub fn inspect(
 ) -> Result<ProcessDetail, ProcessError> {
     let users = read_users(machine);
     let sample = read_sample(machine, pid, &users).ok_or(ProcessError::Gone(pid))?;
-    let now = machine.now();
+    let cpu = cpu_for(sampler, &sample, machine.now(), uptime(machine));
+
+    Ok(ProcessDetail {
+        row: row_from(&sample, cpu),
+        ppid: sample.ppid,
+        state: state_name(sample.state),
+        start_time: boot_time(machine) + (sample.start_ticks as f64 / TICKS_PER_SECOND) as i64,
+        threads: sample.threads,
+    })
+}
+
+/// CPU for one process: the change since the last sample, or the lifetime
+/// average when there is no earlier sample to compare with.
+fn cpu_for(
+    sampler: &Sampler,
+    sample: &Sample,
+    now: DateTime<FixedOffset>,
+    uptime: Option<f64>,
+) -> f64 {
     let elapsed = sampler.taken.map(|taken| {
         now.signed_duration_since(taken).num_milliseconds() as f64 / 1_000.0
     });
-    let cpu = match (sampler.previous.get(&pid), elapsed) {
+    match (sampler.previous.get(&sample.pid), elapsed) {
         (Some(before), Some(seconds)) if seconds > 0.0 => {
             percent(sample.ticks.saturating_sub(*before), seconds)
         }
-        _ => lifetime_average(&sample, uptime(machine)),
-    };
+        _ => lifetime_average(sample, uptime),
+    }
+}
 
-    Ok(ProcessDetail {
+fn row_from(sample: &Sample, cpu: f64) -> ProcessRow {
+    ProcessRow {
         pid: sample.pid,
-        name: sample.name,
-        user: sample.user,
+        name: sample.name.clone(),
+        user: sample.user.clone(),
         cpu,
         memory_bytes: sample.memory_bytes,
         nice: sample.nice,
-        command_line: sample.command_line,
-        ppid: sample.ppid,
-        state: state_name(sample.state),
-        start_time: boot_time(machine) + (sample.start_ticks / 100) as i64,
-        threads: sample.threads,
-    })
+        command_line: sample.command_line.clone(),
+    }
 }
 
 /// Seconds since the Unix epoch when the machine booted, from `/proc/stat`.
@@ -479,6 +482,16 @@ mod tests {
     }
 
     #[test]
+    fn pid_zero_runs_nothing() {
+        let machine = FakeMachine::new();
+
+        assert_eq!(kill(&machine, 0, false), Err(ProcessError::InvalidPid));
+        assert_eq!(kill(&machine, 0, true), Err(ProcessError::InvalidPid));
+        assert_eq!(renice(&machine, 0, 10), Err(ProcessError::InvalidPid));
+        assert!(machine.ran().is_empty());
+    }
+
+    #[test]
     fn refusals_return_the_system_message() {
         let machine = FakeMachine::new()
             .command(
@@ -525,16 +538,16 @@ mod tests {
 
         let detail = inspect(&machine, &Sampler::new(), 4242).expect("the process is there");
 
-        assert_eq!(detail.command_line, "/usr/bin/sleep 600");
-        assert_eq!(detail.user, "alice");
-        assert_eq!(detail.pid, 4242);
+        assert_eq!(detail.row.command_line, "/usr/bin/sleep 600");
+        assert_eq!(detail.row.user, "alice");
+        assert_eq!(detail.row.pid, 4242);
         assert_eq!(detail.ppid, 1);
         assert_eq!(detail.state, "S (sleeping)");
-        assert_eq!(detail.nice, 0);
+        assert_eq!(detail.row.nice, 0);
         assert_eq!(detail.start_time, 1_795_000_123);
         assert_eq!(detail.threads, 1);
-        assert_eq!(detail.cpu, 0.0);
-        assert_eq!(detail.memory_bytes, 2_097_152);
+        assert_eq!(detail.row.cpu, 0.0);
+        assert_eq!(detail.row.memory_bytes, 2_097_152);
     }
 
     #[test]

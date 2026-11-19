@@ -189,7 +189,7 @@ describe('the Processes page', () => {
     expect(screen.getByTestId('inspect-memory').textContent).toBe('2.0');
     expect(screen.getByTestId('inspect-nice').textContent).toBe('0');
     expect(screen.getByTestId('inspect-start-time').textContent).toBe(
-      new Date(1_795_000_123 * 1_000).toLocaleString(),
+      '18 November 2026, 13:08',
     );
     expect(screen.getByTestId('inspect-threads').textContent).toBe('3');
   });

@@ -20,6 +20,7 @@ export default defineConfig({
     watch: { ignored: ['**/src-tauri/**'] },
   },
   test: {
+    env: { TZ: 'Africa/Johannesburg' },
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.ts'],
