@@ -121,7 +121,7 @@ pub fn validate_host(host: &str) -> Result<&str, PingError> {
 
 /// Run ping or traceroute on the machine, sending each event to the sink.
 pub fn run(
-    machine: &dyn Machine,
+    machine: &impl Machine,
     kind: Kind,
     host: &str,
     handle: &RunHandle,

@@ -61,6 +61,13 @@
       error = String(problem);
     }
   }
+
+  // Leaving the page must not leave a traceroute running in the background.
+  $effect(() => {
+    return () => {
+      if (runId !== null) void stopNetRun(runId).catch(() => {});
+    };
+  });
 </script>
 
 <div class="flex max-w-3xl flex-col gap-4">

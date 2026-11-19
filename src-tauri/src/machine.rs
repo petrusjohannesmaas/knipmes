@@ -129,6 +129,7 @@ impl Machine for Host {
         let mut child = Command::new(program)
             .args(args)
             .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
             .spawn()
             .map_err(|error| spawn_error(program, error))?;
         // Taking stdout out before the child goes into the mutex keeps `kill`
@@ -137,10 +138,26 @@ impl Machine for Host {
             .stdout
             .take()
             .ok_or_else(|| MachineError::Io(format!("{program} has no stdout")))?;
+        let stderr = child
+            .stderr
+            .take()
+            .ok_or_else(|| MachineError::Io(format!("{program} has no stderr")))?;
         let process = Arc::new(HostProcess {
             child: Mutex::new(child),
         });
-        let lines = BufReader::new(stdout).lines().map_while(Result::ok);
+        // A thread drains stderr as it is written, so a full pipe never blocks
+        // the child. Its lines follow stdout's once stdout closes.
+        let stderr_lines = std::thread::spawn(move || {
+            BufReader::new(stderr)
+                .lines()
+                .map_while(Result::ok)
+                .collect::<Vec<String>>()
+        });
+        let stdout_lines = BufReader::new(stdout).lines().map_while(Result::ok);
+        let lines = stdout_lines.chain(
+            std::iter::once(stderr_lines)
+                .flat_map(|reader| reader.join().unwrap_or_default()),
+        );
         Ok(Stream {
             lines: Box::new(lines),
             process,
@@ -472,5 +489,19 @@ mod tests {
                 other => panic!("{program} was not refused: {other:?}"),
             }
         }
+    }
+
+    #[test]
+    fn host_stream_includes_stderr() {
+        let stream = Host
+            .stream("ls", &["/knipmes-no-such-path"])
+            .expect("ls starts");
+        let lines: Vec<String> = stream.lines.collect();
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("No such file or directory")),
+            "no stderr line in {lines:?}"
+        );
     }
 }
