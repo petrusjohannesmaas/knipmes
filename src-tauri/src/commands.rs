@@ -11,7 +11,8 @@ use crate::machine::Host;
 use crate::network::{self, NetworkInfo};
 use crate::ping::{self, Kind, RunEvent, RunHandle};
 use crate::processes::{self, ProcessDetail, ProcessRow, Sampler};
-use crate::services::{self, Action, Scope, ServiceList, UnitState};
+use crate::services::{self, Action, ServiceList, UnitState};
+use crate::systemctl::Scope;
 use crate::timers::{self, CronList, TimerList};
 use crate::toolchains::{self, Toolchain};
 

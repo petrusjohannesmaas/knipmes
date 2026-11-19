@@ -96,13 +96,13 @@ export async function publicIp(): Promise<string | null> {
   return invoke<string | null>('public_ip');
 }
 
-export type ServiceScope = 'system' | 'user';
+export type Scope = 'system' | 'user';
 
 export type ServiceAction = 'start' | 'stop' | 'enable' | 'disable';
 
 export type ServiceUnit = {
   name: string;
-  scope: ServiceScope;
+  scope: Scope;
   active: string;
   enabled: string;
 };
@@ -124,7 +124,7 @@ export async function listServices(): Promise<ServiceList> {
 
 /** Start, stop, enable or disable a unit, and return its new state. */
 export async function serviceAction(
-  scope: ServiceScope,
+  scope: Scope,
   name: string,
   action: ServiceAction,
 ): Promise<ServiceState> {
@@ -145,11 +145,9 @@ export async function toolchains(): Promise<Toolchain[]> {
   return invoke<Toolchain[]>('toolchains');
 }
 
-export type TimerScope = 'system' | 'user';
-
 export type Timer = {
   name: string;
-  scope: TimerScope;
+  scope: Scope;
   schedule: string;
   activates: string;
   /** The last run in Unix seconds, or null when it never ran. */

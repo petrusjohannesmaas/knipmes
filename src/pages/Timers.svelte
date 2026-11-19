@@ -5,9 +5,9 @@
     type CronEntry,
     type NextRun,
     type Timer,
-    type TimerScope,
   } from '$lib/api';
   import { dateText } from '$lib/dates';
+  import { scopeLabel } from '$lib/scope';
 
   let timers = $state<Timer[]>([]);
   let cronEntries = $state<CronEntry[]>([]);
@@ -21,10 +21,6 @@
     if (run.state === 'AtBoot') return 'at boot';
     if (run.state === 'Unknown') return 'unknown';
     return dateText(new Date(run.at));
-  }
-
-  function scopeLabel(scope: TimerScope): string {
-    return scope === 'system' ? 'System' : 'User';
   }
 
   $effect(() => {

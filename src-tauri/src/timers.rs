@@ -11,7 +11,7 @@ use croner::Cron;
 use serde::{Deserialize, Serialize};
 
 use crate::machine::{Machine, Output};
-use crate::services::Scope;
+use crate::systemctl::{Scope, failure, note, run, run_json};
 
 /// One timer as the page lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -81,8 +81,8 @@ pub fn timers(machine: &impl Machine) -> TimerList {
 
     for scope in [Scope::System, Scope::User] {
         let listed: Vec<ListedTimer> =
-            match run(machine, scope, &["list-timers", "--all", "--output=json"]) {
-                Ok(output) => serde_json::from_str(&output.stdout).unwrap_or_default(),
+            match run_json(machine, scope, &["list-timers", "--all", "--output=json"]) {
+                Ok(listed) => listed,
                 Err(error) => {
                     note(&mut errors, error);
                     continue;
@@ -119,53 +119,12 @@ pub fn timers(machine: &impl Machine) -> TimerList {
     }
 
     timers.sort_by(|left, right| {
-        (left.scope as u8)
-            .cmp(&(right.scope as u8))
+        left.scope
+            .cmp(&right.scope)
             .then_with(|| left.name.cmp(&right.name))
     });
 
     TimerList { timers, errors }
-}
-
-/// Add an error unless the same one is already there.
-fn note(errors: &mut Vec<String>, error: String) {
-    if !errors.contains(&error) {
-        errors.push(error);
-    }
-}
-
-/// The `systemctl` words that pick a scope, with `--user` first for the user
-/// manager.
-fn scope_args(scope: Scope) -> Vec<&'static str> {
-    match scope {
-        Scope::System => Vec::new(),
-        Scope::User => vec!["--user"],
-    }
-}
-
-/// What to show when a command fails: its stderr, or the code if it said
-/// nothing.
-fn failure(program: &str, output: &Output) -> String {
-    let text = output.stderr.trim();
-    if text.is_empty() {
-        format!("{program} exited with code {}", output.code)
-    } else {
-        text.to_string()
-    }
-}
-
-/// Run one `systemctl` command for a scope.
-fn run(machine: &impl Machine, scope: Scope, words: &[&str]) -> Result<Output, String> {
-    let mut args = scope_args(scope);
-    args.extend_from_slice(words);
-    let output = machine
-        .run("systemctl", &args)
-        .map_err(|error| error.to_string())?;
-    if output.code == 0 {
-        Ok(output)
-    } else {
-        Err(failure("systemctl", &output))
-    }
 }
 
 /// The part of `{ OnCalendar=… ; next_elapse=… }` before the semicolon.

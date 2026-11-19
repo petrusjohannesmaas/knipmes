@@ -4,6 +4,7 @@ pub mod network;
 pub mod ping;
 pub mod processes;
 pub mod services;
+pub mod systemctl;
 pub mod timers;
 pub mod toolchains;
 

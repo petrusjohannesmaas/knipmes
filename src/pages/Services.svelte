@@ -4,20 +4,17 @@
     listServices,
     serviceAction,
     type ServiceAction,
-    type ServiceScope,
+    type Scope,
     type ServiceUnit,
   } from '$lib/api';
+  import { scopeLabel } from '$lib/scope';
 
   let units = $state<ServiceUnit[]>([]);
   let listErrors = $state<string[]>([]);
   let nameFilter = $state('');
-  let scopeChoice = $state<'all' | ServiceScope>('all');
+  let scopeChoice = $state<'all' | Scope>('all');
   let confirming = $state<ServiceUnit | null>(null);
   let error = $state('');
-
-  function scopeLabel(scope: ServiceScope): string {
-    return scope === 'system' ? 'System' : 'User';
-  }
 
   const shown = $derived.by(() => {
     const needle = nameFilter.trim().toLowerCase();

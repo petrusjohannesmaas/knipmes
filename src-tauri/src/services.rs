@@ -6,15 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::machine::{Machine, Output};
-
-/// Which manager a unit belongs to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Scope {
-    System,
-    User,
-}
+use crate::machine::Machine;
+use crate::systemctl::{Scope, note, run, run_json};
 
 /// What to do to a unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -70,38 +63,6 @@ fn is_template(name: &str) -> bool {
     name.ends_with("@.service")
 }
 
-/// The `systemctl` words that pick a scope, with `--user` first for the user
-/// manager.
-fn scope_args(scope: Scope) -> Vec<&'static str> {
-    match scope {
-        Scope::System => Vec::new(),
-        Scope::User => vec!["--user"],
-    }
-}
-
-/// What to show when a command fails: its stderr, or the code if it said
-/// nothing.
-fn refusal(output: &Output) -> String {
-    let text = output.stderr.trim();
-    if text.is_empty() {
-        format!("systemctl exited with code {}", output.code)
-    } else {
-        text.to_string()
-    }
-}
-
-/// Run one `systemctl` command for a scope.
-fn run(machine: &impl Machine, scope: Scope, words: &[&str]) -> Result<Output, String> {
-    let mut args = scope_args(scope);
-    args.extend_from_slice(words);
-    let output = machine.run("systemctl", &args).map_err(|error| error.to_string())?;
-    if output.code == 0 {
-        Ok(output)
-    } else {
-        Err(refusal(&output))
-    }
-}
-
 /// A unit name the page may act on: a `.service` name, no leading dash, and
 /// only the characters systemd uses, so it can never read as an option.
 fn valid_name(name: &str) -> bool {
@@ -141,24 +102,12 @@ pub fn act(
         Action::Disable => "disable",
     };
 
-    let mut args = scope_args(scope);
-    args.push(verb);
-    args.push(name);
-    let output = machine
-        .run("systemctl", &args)
-        .map_err(|error| error.to_string())?;
-    if output.code != 0 {
-        return Err(refusal(&output));
-    }
-
-    let mut show_args = scope_args(scope);
-    show_args.extend_from_slice(&["show", name, "-p", "ActiveState", "-p", "UnitFileState"]);
-    let show = machine
-        .run("systemctl", &show_args)
-        .map_err(|error| error.to_string())?;
-    if show.code != 0 {
-        return Err(refusal(&show));
-    }
+    run(machine, scope, &[verb, name])?;
+    let show = run(
+        machine,
+        scope,
+        &["show", name, "-p", "ActiveState", "-p", "UnitFileState"],
+    )?;
     Ok(state_from(&show.stdout))
 }
 
@@ -188,32 +137,24 @@ pub fn list(machine: &impl Machine) -> ServiceList {
     let mut errors: Vec<String> = Vec::new();
 
     for scope in [Scope::System, Scope::User] {
-        let loaded: Vec<LoadedUnit> = match run(
+        let loaded: Vec<LoadedUnit> = run_json(
             machine,
             scope,
             &["list-units", "--type=service", "--all", "--output=json"],
-        ) {
-            Ok(output) => serde_json::from_str(&output.stdout).unwrap_or_default(),
-            Err(error) => {
-                if !errors.contains(&error) {
-                    errors.push(error);
-                }
-                Vec::new()
-            }
-        };
-        let files: Vec<UnitFile> = match run(
+        )
+        .unwrap_or_else(|error| {
+            note(&mut errors, error);
+            Vec::new()
+        });
+        let files: Vec<UnitFile> = run_json(
             machine,
             scope,
             &["list-unit-files", "--type=service", "--output=json"],
-        ) {
-            Ok(output) => serde_json::from_str(&output.stdout).unwrap_or_default(),
-            Err(error) => {
-                if !errors.contains(&error) {
-                    errors.push(error);
-                }
-                Vec::new()
-            }
-        };
+        )
+        .unwrap_or_else(|error| {
+            note(&mut errors, error);
+            Vec::new()
+        });
 
         let mut rows: Vec<Unit> = Vec::new();
         for file in &files {
@@ -249,7 +190,7 @@ pub fn list(machine: &impl Machine) -> ServiceList {
     units.sort_by(|left, right| {
         left.name
             .cmp(&right.name)
-            .then_with(|| (left.scope as u8).cmp(&(right.scope as u8)))
+            .then_with(|| left.scope.cmp(&right.scope))
     });
 
     ServiceList { units, errors }
@@ -354,6 +295,49 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn malformed_systemctl_output_is_an_error() {
+        let machine = FakeMachine::new()
+            .command(
+                "systemctl",
+                &["list-units", "--type=service", "--all", "--output=json"],
+                ok("not json"),
+            )
+            .command(
+                "systemctl",
+                &["list-unit-files", "--type=service", "--output=json"],
+                ok("[]"),
+            )
+            .command(
+                "systemctl",
+                &[
+                    "--user",
+                    "list-units",
+                    "--type=service",
+                    "--all",
+                    "--output=json",
+                ],
+                ok(
+                    "[{\"unit\":\"syncthing.service\",\"load\":\"loaded\",\
+                     \"active\":\"inactive\",\"sub\":\"dead\",\"description\":\"Syncthing\"}]",
+                ),
+            )
+            .command(
+                "systemctl",
+                &["--user", "list-unit-files", "--type=service", "--output=json"],
+                ok(
+                    "[{\"unit_file\":\"syncthing.service\",\"state\":\"disabled\",\
+                     \"preset\":\"disabled\"}]",
+                ),
+            );
+
+        let read = list(&machine);
+
+        assert_eq!(read.errors.len(), 1);
+        assert_eq!(read.units.len(), 1);
+        assert_eq!(read.units[0].name, "syncthing.service");
     }
 
     #[test]
