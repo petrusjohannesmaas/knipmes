@@ -24,17 +24,6 @@ fn scope_args(scope: Scope) -> Vec<&'static str> {
     }
 }
 
-/// What to show when a command fails: its stderr, or the code if it said
-/// nothing.
-pub fn failure(program: &str, output: &Output) -> String {
-    let text = output.stderr.trim();
-    if text.is_empty() {
-        format!("{program} exited with code {}", output.code)
-    } else {
-        text.to_string()
-    }
-}
-
 /// Run one `systemctl` command for a scope.
 pub fn run(machine: &impl Machine, scope: Scope, words: &[&str]) -> Result<Output, String> {
     let mut args = scope_args(scope);
@@ -45,7 +34,7 @@ pub fn run(machine: &impl Machine, scope: Scope, words: &[&str]) -> Result<Outpu
     if output.code == 0 {
         Ok(output)
     } else {
-        Err(failure("systemctl", &output))
+        Err(output.failure("systemctl"))
     }
 }
 

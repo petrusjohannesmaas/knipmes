@@ -19,6 +19,19 @@ pub struct Output {
     pub stderr: String,
 }
 
+impl Output {
+    /// What to show when a command fails: its trimmed stderr, or the exit
+    /// code if it said nothing.
+    pub fn failure(&self, program: &str) -> String {
+        let text = self.stderr.trim();
+        if text.is_empty() {
+            format!("{program} exited with code {}", self.code)
+        } else {
+            text.to_string()
+        }
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum MachineError {
     #[error("refused to run {0}")]

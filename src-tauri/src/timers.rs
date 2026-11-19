@@ -11,7 +11,7 @@ use croner::Cron;
 use serde::{Deserialize, Serialize};
 
 use crate::machine::{Machine, Output};
-use crate::systemctl::{Scope, failure, note, run, run_json};
+use crate::systemctl::{Scope, note, run, run_json};
 
 /// One timer as the page lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -189,7 +189,7 @@ pub fn cron(machine: &impl Machine) -> CronList {
     let user = match machine.run("id", &["-un"]) {
         Ok(output) if output.code == 0 => output.stdout.trim().to_string(),
         Ok(output) => {
-            note(&mut errors, failure("id", &output));
+            errors.push(output.failure("id"));
             String::new()
         }
         Err(error) => {
@@ -208,7 +208,7 @@ pub fn cron(machine: &impl Machine) -> CronList {
         }
         Ok(output) => {
             if !no_crontab(&output) {
-                note(&mut errors, failure("crontab", &output));
+                errors.push(output.failure("crontab"));
             }
         }
         Err(error) => note(&mut errors, error.to_string()),

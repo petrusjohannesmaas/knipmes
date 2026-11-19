@@ -105,7 +105,7 @@ pub fn kill(machine: &impl Machine, pid: u32, force: bool) -> Result<(), Process
     let output = machine
         .run("kill", &["-s", signal, &pid.to_string()])
         .map_err(|error| ProcessError::Machine(error.to_string()))?;
-    check(output)
+    check("kill", output)
 }
 
 /// Change the process's nice value.
@@ -119,15 +119,15 @@ pub fn renice(machine: &impl Machine, pid: u32, nice: i32) -> Result<(), Process
     let output = machine
         .run("renice", &["-n", &nice.to_string(), "-p", &pid.to_string()])
         .map_err(|error| ProcessError::Machine(error.to_string()))?;
-    check(output)
+    check("renice", output)
 }
 
 /// A command that exits non-zero hands back the system's own message.
-fn check(output: Output) -> Result<(), ProcessError> {
+fn check(program: &str, output: Output) -> Result<(), ProcessError> {
     if output.code == 0 {
         Ok(())
     } else {
-        Err(ProcessError::Failed(output.stderr.trim().to_string()))
+        Err(ProcessError::Failed(output.failure(program)))
     }
 }
 
