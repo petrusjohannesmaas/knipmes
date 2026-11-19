@@ -20,7 +20,7 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 | `ping.rs` | Host validation, ping and traceroute runs, parsing their output, Stop |
 | `processes.rs` | The process list from `/proc`, CPU between samples, kill, renice, inspect |
 | `network.rs` | Addresses, interfaces, gateway, DNS, Tailscale, the public IP |
-| `systemctl.rs` | The system and user `Scope`, running `systemctl` in a scope, its error text, and the error list a failing scope adds to |
+| `systemctl.rs` | The system and user `Scope`, running `systemctl` in a scope, and the error list a failing scope adds to |
 | `services.rs` | System and user `.service` units, start, stop, enable, disable |
 | `toolchains.rs` | Installed and latest versions of Node, Rust, Python and Go |
 | `timers.rs` | System and user systemd timers, crontab entries and their next runs |
@@ -33,7 +33,7 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 - `Host` refuses to run `sudo`, `pkexec`, `su`, `doas` and `run0`. The app never runs anything as another user.
 - A program that is not installed comes back as a distinct "not found" error, so a tool can say which package to install.
 - A streamed command yields its stderr lines as well as its stdout lines, so error text such as ping's "Name or service not known" reaches the page.
-- A command that exits non-zero returns its trimmed stderr, which the page shows as the system's refusal.
+- A command that exits non-zero returns its trimmed stderr, or `<program> exited with code N` when stderr is empty, through `Output::failure`. The page shows it as the system's refusal.
 - HTTP uses `ureq`. The app makes exactly two kinds of request: Cloudflare's trace (`https://1.1.1.1/cdn-cgi/trace`) when Network Info opens or refreshes, and endoflife.date (`https://endoflife.date/api/<product>.json`) when Toolchains opens. Nothing is fetched at start.
 
 ### Rules the tools follow
