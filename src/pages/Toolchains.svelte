@@ -43,7 +43,9 @@
           <td class="font-mono" data-testid="toolchain-installed">{installedText(row.installed)}</td>
           <td class="font-mono" data-testid="toolchain-latest">{row.latest ?? 'unknown'}</td>
           <td data-testid="toolchain-status">
-            {#if row.latest === null}
+            {#if row.installed.state === 'NotInstalled'}
+              <!-- nothing to compare -->
+            {:else if row.latest === null}
               could not check latest
             {:else if row.warn}
               <span class="flex items-center gap-1 text-amber-600">

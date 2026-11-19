@@ -49,6 +49,7 @@ describe('the Toolchains page', () => {
     expect(cell(rowNamed('Node'), 'toolchain-latest')).toBe('26.13.1');
     expect(cell(rowNamed('Node'), 'toolchain-status')).toContain('Update available');
     expect(cell(rowNamed('Go'), 'toolchain-installed')).toBe('Not installed');
+    expect(cell(rowNamed('Go'), 'toolchain-status')).toBe('');
     expect(cell(rowNamed('Python'), 'toolchain-status')).toBe('could not check latest');
   });
 });
