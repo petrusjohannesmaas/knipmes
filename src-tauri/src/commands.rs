@@ -1,5 +1,5 @@
 //! Thin `#[tauri::command]` wrappers that call the tool modules with the host
-//! machine. The tools add theirs here.
+//! machine.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
