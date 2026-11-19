@@ -25,7 +25,7 @@ When('I type {string} and press Traceroute', async (host: string) => {
 });
 
 Then('at least one reply row appears', async () => {
-  await browser.waitUntil(async () => (await $$(REPLY_ROW)).length > 0, {
+  await browser.waitUntil(async () => (await $$(REPLY_ROW).length) > 0, {
     timeout: 20_000,
     timeoutMsg: 'No reply row appeared',
   });
