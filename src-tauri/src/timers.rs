@@ -214,37 +214,49 @@ pub fn cron(machine: &impl Machine) -> CronList {
         Err(error) => note(&mut errors, error.to_string()),
     }
 
-    match machine.read_file(SYSTEM_CRON) {
-        Ok(text) => {
-            for line in text.lines() {
-                if let Some((schedule, user, command)) = system_line(line) {
-                    entries.push(entry(SYSTEM_CRON, &user, schedule, command, now));
-                }
-            }
-        }
-        Err(error) => note(&mut errors, format!("{SYSTEM_CRON}: {error}")),
-    }
+    read_system_cron(machine, SYSTEM_CRON, now, &mut entries, &mut errors);
 
     match machine.read_dir(CRON_D) {
         Ok(names) => {
-            for name in names {
+            for name in names.iter().filter(|name| runs_from_cron_d(name)) {
                 let path = format!("{CRON_D}/{name}");
-                match machine.read_file(&path) {
-                    Ok(text) => {
-                        for line in text.lines() {
-                            if let Some((schedule, user, command)) = system_line(line) {
-                                entries.push(entry(&path, &user, schedule, command, now));
-                            }
-                        }
-                    }
-                    Err(error) => note(&mut errors, format!("{path}: {error}")),
-                }
+                read_system_cron(machine, &path, now, &mut entries, &mut errors);
             }
         }
         Err(error) => note(&mut errors, format!("{CRON_D}: {error}")),
     }
 
     CronList { entries, errors }
+}
+
+/// Reads one system cron file, whose lines carry a user field, into
+/// `entries`. A file that cannot be read goes into `errors`.
+fn read_system_cron(
+    machine: &impl Machine,
+    path: &str,
+    now: DateTime<FixedOffset>,
+    entries: &mut Vec<CronEntry>,
+    errors: &mut Vec<String>,
+) {
+    match machine.read_file(path) {
+        Ok(text) => {
+            for line in text.lines() {
+                if let Some((schedule, user, command)) = system_line(line) {
+                    entries.push(entry(path, &user, schedule, command, now));
+                }
+            }
+        }
+        Err(error) => note(errors, format!("{path}: {error}")),
+    }
+}
+
+/// Cron runs only the `/etc/cron.d` files whose names are letters, digits,
+/// `_` and `-`, so `.placeholder` and `e2scrub_all.dpkg-old` are skipped.
+fn runs_from_cron_d(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 /// True when `crontab -l` said this user has no crontab, which is not an
@@ -579,5 +591,43 @@ mod tests {
                     .expect("the expected time is valid"),
             }
         );
+    }
+
+    #[test]
+    fn cron_d_skips_files_cron_ignores() {
+        let machine = FakeMachine::new()
+            .at(at())
+            .command("id", &["-un"], ok("alice\n"))
+            .command(
+                "crontab",
+                &["-l"],
+                Output {
+                    code: 1,
+                    stdout: String::new(),
+                    stderr: "no crontab for alice\n".to_string(),
+                },
+            )
+            .file("/etc/crontab", "SHELL=/bin/sh\n")
+            .dir(
+                "/etc/cron.d",
+                &["e2scrub_all", ".placeholder", "e2scrub_all.dpkg-old"],
+            )
+            .file(
+                "/etc/cron.d/e2scrub_all",
+                "30 3 * * 0 root test -e /run/systemd/system || \
+                 /usr/lib/x86_64-linux-gnu/e2fsprogs/e2scrub_all_cron\n",
+            )
+            .file("/etc/cron.d/.placeholder", "0 1 * * * root /usr/bin/false\n")
+            .file(
+                "/etc/cron.d/e2scrub_all.dpkg-old",
+                "0 1 * * * root /usr/bin/false\n",
+            );
+
+        let read = cron(&machine);
+
+        assert_eq!(read.errors, Vec::<String>::new());
+        assert_eq!(read.entries.len(), 1);
+        assert_eq!(read.entries[0].schedule, "30 3 * * 0");
+        assert_eq!(read.entries[0].source, "/etc/cron.d/e2scrub_all");
     }
 }

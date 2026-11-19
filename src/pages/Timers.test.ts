@@ -128,4 +128,23 @@ describe('the Timers & Cron page', () => {
     expect(cell(cronRow('@daily'), 'timers-cron-next')).toBe('19 November 2026, 00:00');
     expect(cell(cronRow('not-a-schedule'), 'timers-cron-next')).toBe('unknown');
   });
+
+  it('identical cron lines both show', async () => {
+    const line = {
+      source: '/etc/crontab',
+      user: 'root',
+      schedule: '17 * * * *',
+      command: 'cd / && run-parts --report /etc/cron.hourly',
+      next_run: { state: 'At', at: '2026-11-18T10:17:00+02:00' },
+    };
+    mockIPC((command) => {
+      if (command === 'list_timers') return { timers: [], errors: [] };
+      if (command === 'list_cron') return { entries: [line, { ...line }], errors: [] };
+      return undefined;
+    });
+
+    render(Timers);
+
+    expect(await screen.findAllByTestId('timers-cron-row')).toHaveLength(2);
+  });
 });

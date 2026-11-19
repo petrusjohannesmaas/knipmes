@@ -87,7 +87,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each cronEntries as entry (`${entry.source}:${entry.schedule}:${entry.command}`)}
+        {#each cronEntries as entry}
           <tr data-testid="timers-cron-row">
             <td class="py-0.5 font-mono" data-testid="timers-cron-schedule">{entry.schedule}</td>
             <td class="font-mono" data-testid="timers-cron-command">{entry.command}</td>
