@@ -52,6 +52,10 @@ Then('the theme {string} is listed', async (name: string) => {
   });
 });
 
+Then('the agent prompt button is on the Appearance page', async () => {
+  await $('[data-testid="theme-copy-prompt"]').waitForExist({ timeout: 5_000 });
+});
+
 Then('the theme {string} is active', async (name: string) => {
   await browser.waitUntil(async () => (await cardNamed(name))?.active === true, {
     timeout: 10_000,

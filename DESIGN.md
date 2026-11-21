@@ -63,7 +63,7 @@ border = "#26334d"
 
 ### How it applies
 
-The controller removes the previous inline custom properties from `<html>`, writes the active palette, and toggles the `dark` class from the mode (`light`, `dark` or the desktop's preference). `index.html` sets the class from `prefers-color-scheme` before the first paint, and the controller applies the saved mode and palette once the settings load. `data-theme` on `<html>` names the active theme. The Appearance page lists built-in and uploaded themes, switches the mode, imports a `.toml` file and removes uploaded themes. The file input is a normal web file input, so the app needs no dialog or filesystem permission.
+The controller removes the previous inline custom properties from `<html>`, writes the active palette, and toggles the `dark` class from the mode (`light`, `dark` or the desktop's preference). `index.html` sets the class from `prefers-color-scheme` before the first paint, and the controller applies the saved mode and palette once the settings load. `data-theme` on `<html>` names the active theme. The Appearance page lists built-in and uploaded themes, switches the mode, imports a `.toml` file and removes uploaded themes. The upload card spans the row and has three actions in its header: choose a file, show the example, and copy a ready-made prompt for an AI agent that has to write the theme. The file input is a normal web file input, so the app needs no dialog or filesystem permission.
 
 ## Backend
 

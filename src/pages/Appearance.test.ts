@@ -24,6 +24,7 @@ beforeEach(reset);
 
 afterEach(() => {
   cleanup();
+  Reflect.deleteProperty(navigator, 'clipboard');
 });
 
 async function pickFile(source: string, name = 'theme.toml'): Promise<void> {
@@ -74,6 +75,26 @@ foreground = "#fedcba"
     expect(document.documentElement.style.getPropertyValue('--background')).toBe('#123456');
     expect(document.documentElement.dataset.theme).toBe('custom:e2e-test');
     expect(screen.getByText('E2E Test')).toBeTruthy();
+  });
+
+  it('copies an agent prompt and has no format block', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    render(Appearance);
+
+    expect(screen.queryByText('Theme format')).toBeNull();
+
+    await fireEvent.click(screen.getByTestId('theme-copy-prompt'));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const prompt = writeText.mock.calls[0][0] as string;
+    expect(prompt).toContain('name = "Midnight"');
+    expect(prompt).toContain('card-foreground');
+    expect(prompt).toContain('sidebar-accent-foreground');
+    await waitFor(() =>
+      expect(screen.getByTestId('theme-copy-prompt').textContent).toContain('Copied'),
+    );
   });
 
   it('shows a readable error for a broken theme file', async () => {

@@ -1,17 +1,17 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
+  import { onDestroy, type Component } from 'svelte';
   import {
     Check,
+    Copy,
     FileUp,
-    Info,
     Monitor,
     Moon,
-    Palette,
     RotateCw,
     Sun,
     Trash,
     Upload,
   } from '@lucide/svelte';
+  import { copyText } from '$lib/clipboard';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import ThemePreview from '$lib/components/ThemePreview.svelte';
   import Alert from '$lib/components/ui/Alert.svelte';
@@ -22,8 +22,7 @@
   import CardHeader from '$lib/components/ui/CardHeader.svelte';
   import { appearance } from '$lib/theme/appearance.svelte';
   import { DEFAULT_THEME_ID } from '$lib/theme/builtin';
-  import { COLOR_TOKENS } from '$lib/theme/tokens';
-  import { EXAMPLE_THEME } from '$lib/theme/toml';
+  import { EXAMPLE_THEME, THEME_AGENT_PROMPT } from '$lib/theme/toml';
   import type { AppTheme, AppearanceMode } from '$lib/theme/types';
 
   const modes: { id: AppearanceMode; label: string; hint: string; icon: Component }[] = [
@@ -36,6 +35,24 @@
   let busy = $state(false);
   let message = $state('');
   let showExample = $state(false);
+  let copied = $state(false);
+  let copyError = $state('');
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  onDestroy(() => clearTimeout(copyTimer));
+
+  async function copyPrompt(): Promise<void> {
+    copyError = '';
+    const ok = await copyText(THEME_AGENT_PROMPT);
+    if (!ok) {
+      copyError = 'The clipboard did not accept the text. Open the example and copy it by hand.';
+      return;
+    }
+
+    copied = true;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (copied = false), 2_000);
+  }
 
   async function upload(event: Event): Promise<void> {
     const input = event.currentTarget as HTMLInputElement;
@@ -183,97 +200,77 @@
     </div>
   </section>
 
-  <div class="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-    <Card>
-      <CardHeader
-        title="Upload a theme"
-        description="Pick a .toml file with a [light] palette, a [dark] palette, or both."
-      />
-      <CardContent class="space-y-4 pt-0">
-        <div
-          class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 px-6 py-8 text-center"
+  <Card>
+    <CardHeader
+      title="Upload a theme"
+      description="Pick a .toml file with a [light] palette, a [dark] palette, or both."
+    >
+      {#snippet actions()}
+        <Button variant="outline" size="sm" data-testid="theme-copy-prompt" onclick={copyPrompt}>
+          {#if copied}
+            <Check />
+            Copied
+          {:else}
+            <Copy />
+            Copy agent prompt
+          {/if}
+        </Button>
+        <Button variant="outline" size="sm" onclick={() => (showExample = !showExample)}>
+          {showExample ? 'Hide example' : 'Show example'}
+        </Button>
+        <Button
+          size="sm"
+          data-testid="theme-upload-button"
+          disabled={busy}
+          onclick={() => fileInput?.click()}
         >
-          <div
-            class="flex size-10 items-center justify-center rounded-full bg-card text-muted-foreground shadow-sm"
-          >
-            <FileUp class="size-5" />
-          </div>
-          <p class="mt-3 text-sm font-medium">Add a theme file</p>
-          <p class="mt-1 max-w-sm text-xs text-muted-foreground">
-            The theme is saved in the app's settings and appears in the list above.
-          </p>
-          <div class="mt-4 flex flex-wrap justify-center gap-2">
-            <Button
-              data-testid="theme-upload-button"
-              disabled={busy}
-              onclick={() => fileInput?.click()}
-            >
-              <Upload />
-              {busy ? 'Reading file…' : 'Choose .toml file'}
-            </Button>
-            <Button variant="outline" onclick={() => (showExample = !showExample)}>
-              {showExample ? 'Hide example' : 'Show example'}
-            </Button>
-          </div>
-          <input
-            class="sr-only"
-            type="file"
-            accept=".toml,text/plain,application/toml"
-            aria-label="Theme file"
-            data-testid="theme-upload"
-            bind:this={fileInput}
-            onchange={upload}
-          />
+          <Upload />
+          {busy ? 'Reading file…' : 'Choose .toml file'}
+        </Button>
+      {/snippet}
+    </CardHeader>
+    <CardContent class="space-y-4 pt-0">
+      <div
+        class="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 px-6 py-10 text-center"
+      >
+        <div
+          class="flex size-10 items-center justify-center rounded-full bg-card text-muted-foreground shadow-sm"
+        >
+          <FileUp class="size-5" />
         </div>
-
-        {#if showExample}
-          <div class="rounded-lg border border-border bg-muted/30 p-3">
-            <p class="mb-2 text-xs font-medium text-muted-foreground">An example theme file</p>
-            <pre
-              class="overflow-x-auto font-mono text-xs leading-relaxed text-foreground"><code>{EXAMPLE_THEME}</code></pre>
-          </div>
-        {/if}
-
-        {#if appearance.error}
-          <Alert variant="error" data-testid="theme-error">{appearance.error}</Alert>
-        {/if}
-        {#if message}
-          <Alert variant="success" data-testid="theme-message">{message}</Alert>
-        {/if}
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader title="Theme format" description="TOML, with colours that map to the interface." />
-      <CardContent class="space-y-3 pt-0 text-sm">
-        <div class="flex gap-2.5">
-          <Palette class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <p class="text-muted-foreground">
-            A theme may set background, foreground, card, primary, muted, border, the status
-            colours, and the sidebar colours. Anything you leave out keeps the default.
-          </p>
-        </div>
-        <div class="flex gap-2.5">
-          <Info class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <p class="text-muted-foreground">
-            Colours take hex values such as <code class="font-mono text-xs">#1f2937</code>, or
-            <code class="font-mono text-xs">rgb()</code>,
-            <code class="font-mono text-xs">hsl()</code> and
-            <code class="font-mono text-xs">oklch()</code>. A dashed name such as
-            <code class="font-mono text-xs">card-foreground</code> may also be written with an
-            underscore.
-          </p>
-        </div>
-        <p class="text-xs text-muted-foreground">
-          A theme with only a [dark] table keeps those colours in both modes.
+        <p class="mt-3 text-sm font-medium">Add a theme file</p>
+        <p class="mt-1 max-w-md text-xs text-muted-foreground">
+          The theme is saved in the app's settings and appears in the list above. TOML only, up to
+          64 KB.
         </p>
-        <details class="rounded-lg border border-border bg-muted/20 px-3 py-2">
-          <summary class="cursor-pointer text-xs font-medium">All colour names</summary>
-          <p class="mt-2 font-mono text-[11px] leading-relaxed text-muted-foreground">
-            {COLOR_TOKENS.join(', ')}
-          </p>
-        </details>
-      </CardContent>
-    </Card>
-  </div>
+        <input
+          class="sr-only"
+          type="file"
+          accept=".toml,text/plain,application/toml"
+          aria-label="Theme file"
+          data-testid="theme-upload"
+          bind:this={fileInput}
+          onchange={upload}
+        />
+      </div>
+
+      {#if showExample}
+        <div class="rounded-lg border border-border bg-muted/30 p-3">
+          <p class="mb-2 text-xs font-medium text-muted-foreground">An example theme file</p>
+          <pre
+            class="overflow-x-auto font-mono text-xs leading-relaxed text-foreground"><code>{EXAMPLE_THEME}</code></pre>
+        </div>
+      {/if}
+
+      {#if copyError}
+        <Alert variant="error" data-testid="theme-copy-error">{copyError}</Alert>
+      {/if}
+      {#if appearance.error}
+        <Alert variant="error" data-testid="theme-error">{appearance.error}</Alert>
+      {/if}
+      {#if message}
+        <Alert variant="success" data-testid="theme-message">{message}</Alert>
+      {/if}
+    </CardContent>
+  </Card>
 </div>

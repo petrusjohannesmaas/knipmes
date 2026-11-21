@@ -175,3 +175,20 @@ muted = "#1e293b"
 muted-foreground = "#94a3b8"
 border = "#26334d"
 `;
+
+/** A ready-made instruction for an AI agent that has to write a theme file. */
+export const THEME_AGENT_PROMPT = `Build a Knipmes theme file in TOML.
+
+Rules:
+- Start with a name, for example name = "Midnight".
+- description and radius are optional. radius is a CSS length such as "0.75rem".
+- Put colours under [light], [dark] or both. A file with only one table uses that palette in both modes.
+- Use these colour names: ${COLOR_TOKENS.join(', ')}.
+- A dash in a name may be written as an underscore.
+- Use hex colours such as "#0b1120", or rgb(), hsl() and oklch().
+- Leave out any colour that should keep the default.
+- Answer with one TOML code block and nothing else.
+
+Example:
+
+${EXAMPLE_THEME}`;

@@ -8,6 +8,7 @@ Feature: Appearance
     Then the page heading is "Appearance"
     And the theme "Knipmes" is listed
     And the theme "Nord" is listed
+    And the agent prompt button is on the Appearance page
 
   Scenario: An uploaded theme applies and is removed
     Given the app is open
