@@ -20,6 +20,7 @@ pub fn run() {
         .plugin(tauri_plugin_wdio_webdriver::init());
 
     builder
+        .plugin(tauri_plugin_store::Builder::default().build())
         .manage(commands::NetRuns::default())
         .manage(commands::ProcessSampler::default())
         .invoke_handler(tauri::generate_handler![

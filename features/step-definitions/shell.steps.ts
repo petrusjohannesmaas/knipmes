@@ -1,7 +1,7 @@
 import { Given, When, Then } from '@wdio/cucumber-framework';
 
 const SIDEBAR = '[data-testid="sidebar"]';
-const SIDEBAR_TITLES = `${SIDEBAR} button`;
+const SIDEBAR_TITLES = '[data-testid="sidebar-tool"]';
 const PAGE_HEADING = '[data-testid="content-panel"] h1';
 
 async function waitForShell() {
@@ -20,7 +20,7 @@ When('the window shows', async () => {
 });
 
 Then(
-  'the sidebar lists exactly {string}, {string}, {string}, {string}, {string}, {string} in that order',
+  'the sidebar lists exactly {string}, {string}, {string}, {string}, {string}, {string}, {string} in that order',
   async (
     first: string,
     second: string,
@@ -28,9 +28,18 @@ Then(
     fourth: string,
     fifth: string,
     sixth: string,
+    seventh: string,
   ) => {
     const listed = await $$(SIDEBAR_TITLES).map((button) => button.getText());
-    expect(listed.map((title) => title.trim())).toEqual([first, second, third, fourth, fifth, sixth]);
+    expect(listed.map((title) => title.trim())).toEqual([
+      first,
+      second,
+      third,
+      fourth,
+      fifth,
+      sixth,
+      seventh,
+    ]);
   },
 );
 

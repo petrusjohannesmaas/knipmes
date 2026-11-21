@@ -1,11 +1,11 @@
 Feature: App shell
-  The app opens on Ping & Traceroute. The sidebar is a flat list of tool
-  titles with no headings.
+  The app opens on Ping & Traceroute. The sidebar lists the tools with their
+  icons, then Appearance below a divider.
 
   Scenario: The app opens on Ping & Traceroute
     Given the app has started
     When the window shows
-    Then the sidebar lists exactly "Ping & Traceroute", "Processes", "Network Info", "Services", "Toolchains", "Timers & Cron" in that order
+    Then the sidebar lists exactly "Ping & Traceroute", "Processes", "Network Info", "Services", "Toolchains", "Timers & Cron", "Appearance" in that order
     And the sidebar has no headings
     And the page heading is "Ping & Traceroute"
 

@@ -1,0 +1,16 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { HTMLAttributes } from 'svelte/elements';
+  import { cn } from '$lib/utils';
+
+  type Props = HTMLAttributes<HTMLDivElement> & {
+    class?: string;
+    children?: Snippet;
+  };
+
+  let { class: className = '', children, ...rest }: Props = $props();
+</script>
+
+<div class={cn('flex items-center gap-2 border-t border-border px-5 py-3', className)} {...rest}>
+  {@render children?.()}
+</div>

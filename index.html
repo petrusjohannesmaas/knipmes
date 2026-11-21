@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Knipmes</title>
+    <script>
+      // Set the initial colour scheme before the first paint, so the window
+      // does not flash light while the saved theme loads.
+      try {
+        const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {
+        // No matchMedia in a plain test page; the app sets the class when it mounts.
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>

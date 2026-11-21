@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window's permissions. The tools reach the system from Rust, so the window needs no shell or fs permissions.",
+  "description": "The main window's permissions. The tools reach the system from Rust, so the window needs no shell or fs permissions. The store plugin keeps the theme choice.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "store:default"]
 }

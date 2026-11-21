@@ -1,5 +1,21 @@
 <script lang="ts">
+  import { Search } from '@lucide/svelte';
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+  import PageHeader from '$lib/components/PageHeader.svelte';
+  import Alert from '$lib/components/ui/Alert.svelte';
+  import Badge from '$lib/components/ui/Badge.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import Card from '$lib/components/ui/Card.svelte';
+  import CardContent from '$lib/components/ui/CardContent.svelte';
+  import EmptyState from '$lib/components/ui/EmptyState.svelte';
+  import Input from '$lib/components/ui/Input.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import Table from '$lib/components/ui/Table.svelte';
+  import TableBody from '$lib/components/ui/TableBody.svelte';
+  import TableCell from '$lib/components/ui/TableCell.svelte';
+  import TableHead from '$lib/components/ui/TableHead.svelte';
+  import TableHeader from '$lib/components/ui/TableHeader.svelte';
+  import TableRow from '$lib/components/ui/TableRow.svelte';
   import {
     listServices,
     serviceAction,
@@ -24,6 +40,11 @@
       return matchesName && matchesScope;
     });
   });
+
+  function chooseScope(event: Event) {
+    const value = (event.currentTarget as HTMLSelectElement).value;
+    scopeChoice = value === 'system' || value === 'user' ? value : 'all';
+  }
 
   async function load() {
     try {
@@ -59,103 +80,132 @@
   });
 </script>
 
-<div class="flex flex-col gap-4">
-  <h1 class="text-2xl font-semibold tracking-tight">Services</h1>
+<div class="flex flex-col gap-6">
+  <PageHeader
+    title="Services"
+    description="Start, stop, enable or disable the system and user units on this machine."
+  >
+    {#snippet actions()}
+      <Badge variant="secondary">{shown.length} of {units.length} shown</Badge>
+      <Badge variant="outline">
+        {scopeChoice === 'all' ? 'All scopes' : scopeLabel(scopeChoice)}
+      </Badge>
+    {/snippet}
+  </PageHeader>
 
   {#if error}
-    <p class="text-sm text-red-600" role="alert" data-testid="service-error">{error}</p>
+    <Alert variant="error" data-testid="service-error">{error}</Alert>
   {/if}
 
-  <div class="flex gap-3">
-    <input
-      class="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
-      type="text"
-      placeholder="Filter by name"
-      aria-label="Filter services by name"
-      data-testid="service-filter"
-      bind:value={nameFilter}
-    />
-    <select
-      class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-      aria-label="Filter services by scope"
-      data-testid="service-scope"
-      bind:value={scopeChoice}
-    >
-      <option value="all">All scopes</option>
-      <option value="system">System</option>
-      <option value="user">User</option>
-    </select>
-  </div>
-
   {#if listErrors.length > 0}
-    <div class="flex flex-col gap-1 text-sm text-muted" data-testid="service-errors">
+    <Alert variant="warning" data-testid="service-errors">
       {#each listErrors as note}
         <p>{note}</p>
       {/each}
-    </div>
+    </Alert>
   {/if}
 
-  <table class="w-full text-left text-sm">
-    <thead class="text-muted">
-      <tr>
-        <th class="py-1 font-medium">Name</th>
-        <th class="font-medium">Scope</th>
-        <th class="font-medium">Active</th>
-        <th class="font-medium">Enabled</th>
-        <th class="font-medium">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each shown as unit (`${unit.scope}:${unit.name}`)}
-        <tr data-testid="service-row">
-          <td class="py-0.5 font-mono" data-testid="service-name">{unit.name}</td>
-          <td data-testid="service-scope-cell">{scopeLabel(unit.scope)}</td>
-          <td data-testid="service-active">{unit.active}</td>
-          <td data-testid="service-enabled">{unit.enabled}</td>
-          <td class="flex gap-2 py-1">
-            {#if unit.active === 'active'}
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="service-stop-button"
-                onclick={() => (confirming = unit)}
-              >
-                Stop
-              </button>
-            {:else}
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="service-start-button"
-                onclick={() => run(unit, 'start')}
-              >
-                Start
-              </button>
-            {/if}
-            {#if unit.enabled === 'enabled'}
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="service-disable-button"
-                onclick={() => run(unit, 'disable')}
-              >
-                Disable
-              </button>
-            {:else}
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="service-enable-button"
-                onclick={() => run(unit, 'enable')}
-              >
-                Enable
-              </button>
-            {/if}
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
+  <Card class="overflow-hidden">
+    <div class="flex flex-wrap items-center gap-2 border-b border-border p-4">
+      <div class="relative min-w-0 flex-1 sm:max-w-xs">
+        <Search
+          class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          class="pl-8"
+          type="text"
+          placeholder="Filter by name"
+          aria-label="Filter services by name"
+          data-testid="service-filter"
+          bind:value={nameFilter}
+        />
+      </div>
+      <Select
+        class="w-full sm:w-36"
+        aria-label="Filter services by scope"
+        data-testid="service-scope"
+        value={scopeChoice}
+        onchange={chooseScope}
+      >
+        <option value="all">All scopes</option>
+        <option value="system">System</option>
+        <option value="user">User</option>
+      </Select>
+    </div>
+
+    <CardContent class="p-0">
+      {#if shown.length === 0}
+        <EmptyState
+          title="No services found"
+          description="Try a different name or choose another scope."
+        />
+      {:else}
+        <Table>
+          <TableHeader class="bg-muted/40">
+            <TableRow class="hover:bg-transparent">
+              <TableHead>Name</TableHead>
+              <TableHead>Scope</TableHead>
+              <TableHead>Active</TableHead>
+              <TableHead>Enabled</TableHead>
+              <TableHead class="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {#each shown as unit (`${unit.scope}:${unit.name}`)}
+              <TableRow data-testid="service-row">
+                <TableCell class="font-mono text-xs" data-testid="service-name">{unit.name}</TableCell>
+                <TableCell data-testid="service-scope-cell"><Badge variant="outline">{scopeLabel(unit.scope)}</Badge></TableCell>
+                <TableCell data-testid="service-active"><Badge variant={unit.active === 'active' ? 'success' : 'outline'}>{unit.active}</Badge></TableCell>
+                <TableCell data-testid="service-enabled"><Badge variant={unit.enabled === 'enabled' ? 'success' : 'outline'}>{unit.enabled}</Badge></TableCell>
+                <TableCell>
+                  <div class="flex items-center justify-end gap-2">
+                    {#if unit.active === 'active'}
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        data-testid="service-stop-button"
+                        onclick={() => (confirming = unit)}
+                      >
+                        Stop
+                      </Button>
+                    {:else}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid="service-start-button"
+                        onclick={() => run(unit, 'start')}
+                      >
+                        Start
+                      </Button>
+                    {/if}
+                    {#if unit.enabled === 'enabled'}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid="service-disable-button"
+                        onclick={() => run(unit, 'disable')}
+                      >
+                        Disable
+                      </Button>
+                    {:else}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid="service-enable-button"
+                        onclick={() => run(unit, 'enable')}
+                      >
+                        Enable
+                      </Button>
+                    {/if}
+                  </div>
+                </TableCell>
+              </TableRow>
+            {/each}
+          </TableBody>
+        </Table>
+      {/if}
+    </CardContent>
+  </Card>
 
   {#if confirming}
     <ConfirmDialog

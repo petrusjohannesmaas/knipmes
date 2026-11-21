@@ -1,14 +1,69 @@
 # Knipmes design
 
-Knipmes is a Tauri 2 desktop app for Debian 13 that holds small system tools in one window. It runs as the logged-in user and stores nothing.
+Knipmes is a Tauri 2 desktop app for Debian 13 that holds small system tools in one window. It runs as the logged-in user and stores one settings file with the chosen appearance.
 
 ## Stack
 
-Tauri 2 (Rust) with Svelte 5 (runes) on Vite, Tailwind 4 and `@lucide/svelte`. The stack rules are the Desktop section of `the project's stack guide`. The app does not use `the shared app shell`, because its sidebar is a flat list of titles rather than icons.
+Tauri 2 (Rust) with Svelte 5 (runes) on Vite, Tailwind 4 and `@lucide/svelte`. The stack rules are the Desktop section of `the project's stack guide`. The app does not use `the shared app shell`. Its shell is its own, with a wider sidebar and a theme picker, because the tools are a flat list with an Appearance page rather than the icon rail the shared shell uses.
+
+The interface follows shadcn's conventions without the CLI or `bits-ui`:
+
+- `src/app.css` holds the colour tokens, light and dark palettes, radius scale and the Tailwind `@theme inline` mapping. Every page uses the token classes, such as `bg-card` and `text-muted-foreground`, and no hard-coded colours.
+- `src/lib/components/ui/` holds the small primitives: Button, Card with its header and content parts, Badge, Input, Select, Alert, Stat, EmptyState and the Table parts. `cn` in `src/lib/utils.ts` joins classes with `clsx` and `tailwind-merge`.
+- `src/lib/components/PageHeader.svelte` gives every page its `h1`, description and action slot. The tool list in `src/lib/tools.ts` carries each tool's title, description and Lucide icon.
+- The store plugin keeps the appearance choice. `smol-toml` reads theme files, `clsx` and `tailwind-merge` back `cn`, and Geist plus Geist Mono are bundled fonts.
 
 ## Window
 
-A sidebar on the left lists the tools by title, with no section headings, in this order: Ping & Traceroute, Processes, Network Info, Services, Toolchains, Timers & Cron. The open tool's title is highlighted (`aria-current="page"`). The app opens on Ping & Traceroute. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`. Dates show as "18 November 2026, 10:15", in 24-hour time, through the one formatter in `src/lib/dates.ts`.
+A sidebar on the left has three parts:
+
+- A brand block with the Knipmes name.
+- The tools, each with its icon and title, in this order: Ping & Traceroute, Processes, Network Info, Services, Toolchains, Timers & Cron, then Appearance below a divider. The open tool has `aria-current="page"` and a highlighted row. The app opens on Ping & Traceroute.
+- A Colour mode control with Light, Dark and System. It is the same choice the Appearance page offers.
+
+The pages sit in a scrolling content panel with a `max-w-6xl` column. Each one opens with a PageHeader, then uses cards for its controls, tables and output. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`. Dates show as "18 November 2026, 10:15", in 24-hour time, through the one formatter in `src/lib/dates.ts`.
+
+## Appearance and themes
+
+`src/lib/theme/` owns the feature:
+
+| File | Owns |
+|---|---|
+| `tokens.ts` | The 31 colour names a theme may set, without the leading `--` |
+| `types.ts` | The theme, palette, preview and saved settings types |
+| `toml.ts` | Reading and validating a picked file, plus the example shown in the page |
+| `builtin.ts` | The Knipmes, Nord and Rose Pine palettes |
+| `storage.ts` | Reading and saving through `tauri-plugin-store`, with localStorage as the fallback outside a Tauri window |
+| `appearance.svelte.ts` | The reactive choice: mode, active theme, uploaded themes, applying the palette and saving it |
+
+### The theme file
+
+A theme is a TOML file. `name` is required. `description` and `radius` are optional. Colours go under `[light]`, `[dark]` or both, and a theme that has only one palette uses it in both modes.
+
+```toml
+name = "Midnight"
+description = "Deep blue with a warm accent"
+radius = "0.75rem"
+
+[dark]
+background = "#0b1120"
+foreground = "#e2e8f0"
+card = "#111b2e"
+primary = "#f59e0b"
+primary-foreground = "#1c1917"
+muted = "#1e293b"
+muted-foreground = "#94a3b8"
+border = "#26334d"
+```
+
+- The colour names are `background`, `foreground`, `card`, `card-foreground`, `popover`, `popover-foreground`, `primary`, `primary-foreground`, `secondary`, `secondary-foreground`, `muted`, `muted-foreground`, `accent`, `accent-foreground`, `destructive`, `destructive-foreground`, `success`, `success-foreground`, `warning`, `warning-foreground`, `border`, `input`, `ring`, and the same sidebar set (`sidebar`, `sidebar-foreground`, `sidebar-primary`, `sidebar-primary-foreground`, `sidebar-accent`, `sidebar-accent-foreground`, `sidebar-border`, `sidebar-ring`).
+- A name with a dash may be written with an underscore instead. An unknown name or setting fails with a message that names it. Colours take hex values or `rgb()`, `hsl()`, `oklch()` and the other CSS colour functions.
+- A colour left out keeps the default. Uploading a theme with the same name replaces the earlier upload, and the app keeps at most 24 uploaded themes.
+- An uploaded theme's id is `custom:` plus a slug of its name. Built-ins use `knipmes`, `nord` and `rose-pine`.
+
+### How it applies
+
+The controller removes the previous inline custom properties from `<html>`, writes the active palette, and toggles the `dark` class from the mode (`light`, `dark` or the desktop's preference). `index.html` sets the class from `prefers-color-scheme` before the first paint, and the controller applies the saved mode and palette once the settings load. `data-theme` on `<html>` names the active theme. The Appearance page lists built-in and uploaded themes, switches the mode, imports a `.toml` file and removes uploaded themes. The file input is a normal web file input, so the app needs no dialog or filesystem permission.
 
 ## Backend
 
@@ -50,8 +105,8 @@ A sidebar on the left lists the tools by title, with no section headings, in thi
 | Layer | Command | Covers |
 |---|---|---|
 | Rust unit | `cargo test --manifest-path src-tauri/Cargo.toml` | Each tool module against `FakeMachine` |
-| Frontend unit and component | `npx vitest run` | Pages in jsdom with `@testing-library/svelte`, with `mockIPC` faking the backend. Tests run in the `Africa/Johannesburg` time zone, so date checks give the same answer on every machine |
-| End-to-end | `npm run test:e2e` | Gherkin scenarios in `features/` run by WebdriverIO and Cucumber against a debug build |
+| Frontend unit and component | `npx vitest run` | Pages in jsdom with `@testing-library/svelte`, with `mockIPC` faking the backend. Theme parsing is in `src/lib/theme/toml.test.ts` and the Appearance page in `src/pages/Appearance.test.ts`. Tests run in the `Africa/Johannesburg` time zone, so date checks give the same answer on every machine |
+| End-to-end | `npm run test:e2e` | Gherkin scenarios in `features/` run by WebdriverIO and Cucumber against a debug build, including an uploaded theme in `features/appearance.feature` |
 
 - Run one Vitest test with `npx vitest run src/path/file.test.ts -t "name"`. Run the Rust tests with `cargo test --manifest-path src-tauri/Cargo.toml` and the end-to-end suite with `npm run test:e2e`, after `npm ci`.
 - Run all three suites with `npx vitest run`, `npm run build && cargo test --manifest-path src-tauri/Cargo.toml` and `npm run test:e2e`.

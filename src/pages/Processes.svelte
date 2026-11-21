@@ -1,5 +1,22 @@
 <script lang="ts">
+  import { List, ListFilter, RotateCw, Search, SearchX, X } from '@lucide/svelte';
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+  import PageHeader from '$lib/components/PageHeader.svelte';
+  import Alert from '$lib/components/ui/Alert.svelte';
+  import Badge from '$lib/components/ui/Badge.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import Card from '$lib/components/ui/Card.svelte';
+  import CardContent from '$lib/components/ui/CardContent.svelte';
+  import CardHeader from '$lib/components/ui/CardHeader.svelte';
+  import EmptyState from '$lib/components/ui/EmptyState.svelte';
+  import Input from '$lib/components/ui/Input.svelte';
+  import Stat from '$lib/components/ui/Stat.svelte';
+  import Table from '$lib/components/ui/Table.svelte';
+  import TableBody from '$lib/components/ui/TableBody.svelte';
+  import TableCell from '$lib/components/ui/TableCell.svelte';
+  import TableHead from '$lib/components/ui/TableHead.svelte';
+  import TableHeader from '$lib/components/ui/TableHeader.svelte';
+  import TableRow from '$lib/components/ui/TableRow.svelte';
   import { dateText } from '$lib/dates';
   import {
     inspectProcess,
@@ -77,136 +94,221 @@
   });
 </script>
 
-<div class="flex flex-col gap-4">
-  <h1 class="text-2xl font-semibold tracking-tight">Processes</h1>
+<div class="flex flex-col gap-6">
+  <PageHeader
+    title="Processes"
+    description="Every process on this machine, with controls to kill, renice and inspect."
+  >
+    {#snippet actions()}
+      <Badge variant="secondary" data-testid="process-count">{rows.length} processes</Badge>
+    {/snippet}
+  </PageHeader>
 
   {#if error}
-    <p class="text-sm text-red-600" role="alert" data-testid="process-error">{error}</p>
+    <Alert variant="error" data-testid="process-error">{error}</Alert>
   {/if}
 
-  <input
-    class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-    type="text"
-    placeholder="Search name or command line"
-    aria-label="Search processes"
-    data-testid="process-search"
-    bind:value={search}
-  />
+  <div class="grid gap-3 sm:grid-cols-3">
+    <Stat label="Total processes" value={rows.length} hint="Loaded from the system" icon={List} />
+    <Stat
+      label="Showing"
+      value={shown.length}
+      hint="After the search filter"
+      icon={ListFilter}
+    />
+    <Stat
+      label="Search active"
+      value={search.trim() === '' ? 'No' : 'Yes'}
+      hint="Filters name and command line"
+      icon={Search}
+    />
+  </div>
 
-  <div class="flex min-w-0 gap-6">
-    <table class="w-full text-left text-sm">
-      <thead class="text-muted">
-        <tr>
-          <th class="py-1 font-medium">Name</th>
-          <th class="font-medium">PID</th>
-          <th class="font-medium">User</th>
-          <th class="font-medium">CPU %</th>
-          <th class="font-medium">Memory MB</th>
-          <th class="font-medium">Nice</th>
-          <th class="font-medium">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each shown as row (row.pid)}
-          <tr data-testid="process-row">
-            <td class="py-0.5" data-testid="process-name">{row.name}</td>
-            <td class="font-mono" data-testid="process-pid">{row.pid}</td>
-            <td data-testid="process-user">{row.user}</td>
-            <td data-testid="process-cpu">{row.cpu.toFixed(1)}</td>
-            <td data-testid="process-memory">{(row.memory_bytes / 1_048_576).toFixed(1)}</td>
-            <td data-testid="process-nice">{row.nice}</td>
-            <td class="flex gap-2 py-1">
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="kill-button"
-                onclick={() => (confirming = { row, force: false })}
-              >
-                Kill
-              </button>
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="force-kill-button"
-                onclick={() => (confirming = { row, force: true })}
-              >
-                Force kill
-              </button>
-              <input
-                class="w-16 rounded-md border border-border bg-background px-2 py-1 text-xs"
-                type="number"
-                min="-20"
-                max="19"
-                aria-label={`Nice value for ${row.name}`}
-                data-testid="nice-input"
-                value={niceDrafts[row.pid] ?? String(row.nice)}
-                oninput={(event) => (niceDrafts[row.pid] = event.currentTarget.value)}
-              />
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="apply-nice-button"
-                onclick={() => applyNice(row)}
-              >
-                Apply
-              </button>
-              <button
-                class="rounded-md border border-border px-2 py-1 text-xs"
-                type="button"
-                data-testid="inspect-button"
-                onclick={() => inspectRow(row)}
-              >
-                Inspect
-              </button>
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+  <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <Card class="min-w-0 overflow-hidden">
+      <div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+        <div class="relative min-w-0 flex-1 basis-64">
+          <Search
+            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            class="pl-9"
+            type="text"
+            placeholder="Search name or command line"
+            aria-label="Search processes"
+            data-testid="process-search"
+            bind:value={search}
+          />
+        </div>
+        <p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <RotateCw class="size-3.5" />
+          Auto refresh every 5 seconds
+        </p>
+      </div>
+
+      {#if shown.length === 0 && !error}
+        <EmptyState
+          title={search.trim() === '' ? 'No processes' : 'No processes match'}
+          description={search.trim() === ''
+            ? 'The system returned an empty list.'
+            : 'Change or clear the search to see the full list.'}
+          icon={SearchX}
+        />
+      {:else}
+        <Table>
+          <TableHeader>
+            <TableRow class="hover:bg-transparent">
+              <TableHead>Name</TableHead>
+              <TableHead>PID</TableHead>
+              <TableHead>User</TableHead>
+              <TableHead>CPU %</TableHead>
+              <TableHead>Memory MB</TableHead>
+              <TableHead>Nice</TableHead>
+              <TableHead class="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {#each shown as row (row.pid)}
+              <TableRow data-testid="process-row">
+                <TableCell class="font-medium" data-testid="process-name">{row.name}</TableCell>
+                <TableCell class="font-mono text-xs text-muted-foreground" data-testid="process-pid"
+                  >{row.pid}</TableCell
+                >
+                <TableCell class="text-muted-foreground" data-testid="process-user"
+                  >{row.user}</TableCell
+                >
+                <TableCell class="font-mono tabular-nums" data-testid="process-cpu"
+                  >{row.cpu.toFixed(1)}</TableCell
+                >
+                <TableCell class="font-mono tabular-nums" data-testid="process-memory"
+                  >{(row.memory_bytes / 1_048_576).toFixed(1)}</TableCell
+                >
+                <TableCell class="font-mono tabular-nums" data-testid="process-nice"
+                  >{row.nice}</TableCell
+                >
+                <TableCell>
+                  <div class="flex flex-wrap items-center justify-end gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="kill-button"
+                      onclick={() => (confirming = { row, force: false })}
+                    >
+                      Kill
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      data-testid="force-kill-button"
+                      onclick={() => (confirming = { row, force: true })}
+                    >
+                      Force kill
+                    </Button>
+                    <input
+                      class="h-8 w-16 rounded-md border border-input bg-background px-2 py-1 text-center font-mono text-xs shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      type="number"
+                      min="-20"
+                      max="19"
+                      aria-label={`Nice value for ${row.name}`}
+                      data-testid="nice-input"
+                      value={niceDrafts[row.pid] ?? String(row.nice)}
+                      oninput={(event) => (niceDrafts[row.pid] = event.currentTarget.value)}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      data-testid="apply-nice-button"
+                      onclick={() => applyNice(row)}
+                    >
+                      Apply
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="inspect-button"
+                      onclick={() => inspectRow(row)}
+                    >
+                      Inspect
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            {/each}
+          </TableBody>
+        </Table>
+      {/if}
+    </Card>
 
     {#if detail}
-      <aside
-        class="w-80 shrink-0 self-start rounded-lg border border-border p-4 text-sm"
-        data-testid="inspect-panel"
-      >
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="font-medium" data-testid="inspect-name">{detail.name}</h2>
-          <button
-            class="rounded-md border border-border px-2 py-1 text-xs"
-            type="button"
-            data-testid="inspect-close-button"
-            onclick={() => (detail = null)}
-          >
-            Close
-          </button>
-        </div>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt class="text-muted">Command line</dt>
-          <dd class="break-all font-mono text-xs" data-testid="inspect-command-line">
-            {detail.command_line}
-          </dd>
-          <dt class="text-muted">User</dt>
-          <dd data-testid="inspect-user">{detail.user}</dd>
-          <dt class="text-muted">PID</dt>
-          <dd data-testid="inspect-pid">{detail.pid}</dd>
-          <dt class="text-muted">Parent PID</dt>
-          <dd data-testid="inspect-ppid">{detail.ppid}</dd>
-          <dt class="text-muted">State</dt>
-          <dd data-testid="inspect-state">{detail.state}</dd>
-          <dt class="text-muted">CPU %</dt>
-          <dd data-testid="inspect-cpu">{detail.cpu.toFixed(1)}</dd>
-          <dt class="text-muted">Memory MB</dt>
-          <dd data-testid="inspect-memory">{(detail.memory_bytes / 1_048_576).toFixed(1)}</dd>
-          <dt class="text-muted">Nice</dt>
-          <dd data-testid="inspect-nice">{detail.nice}</dd>
-          <dt class="text-muted">Started</dt>
-          <dd data-testid="inspect-start-time">
-            {dateText(new Date(detail.start_time * 1_000))}
-          </dd>
-          <dt class="text-muted">Threads</dt>
-          <dd data-testid="inspect-threads">{detail.threads}</dd>
-        </dl>
-      </aside>
+      <Card class="min-w-0 xl:sticky xl:top-6" data-testid="inspect-panel">
+        <CardHeader>
+          {#snippet actions()}
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="inspect-close-button"
+              onclick={() => (detail = null)}
+            >
+              <X />
+              Close
+            </Button>
+          {/snippet}
+          <h2 class="truncate text-sm font-semibold leading-none tracking-tight" data-testid="inspect-name">
+            {detail.name}
+          </h2>
+          <p class="text-xs text-muted-foreground">
+            PID <span class="font-mono">{detail.pid}</span>
+          </p>
+        </CardHeader>
+        <CardContent class="p-0">
+          <dl class="border-t border-border text-sm">
+            <div class="flex items-start justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">Command line</dt>
+              <dd
+                class="min-w-0 break-all text-right font-mono text-xs"
+                data-testid="inspect-command-line">{detail.command_line}</dd
+              >
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">User</dt>
+              <dd data-testid="inspect-user">{detail.user}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">PID</dt>
+              <dd class="font-mono" data-testid="inspect-pid">{detail.pid}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">Parent PID</dt>
+              <dd class="font-mono" data-testid="inspect-ppid">{detail.ppid}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">State</dt>
+              <dd data-testid="inspect-state"><Badge variant="secondary">{detail.state}</Badge></dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">CPU %</dt>
+              <dd class="font-mono tabular-nums" data-testid="inspect-cpu">{detail.cpu.toFixed(1)}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">Memory MB</dt>
+              <dd class="font-mono tabular-nums" data-testid="inspect-memory">{(detail.memory_bytes / 1_048_576).toFixed(1)}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">Nice</dt>
+              <dd class="font-mono tabular-nums" data-testid="inspect-nice">{detail.nice}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">Started</dt>
+              <dd class="text-right font-mono text-xs" data-testid="inspect-start-time">{dateText(new Date(detail.start_time * 1_000))}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 px-5 py-2.5">
+              <dt class="text-xs text-muted-foreground">Threads</dt>
+              <dd class="font-mono tabular-nums" data-testid="inspect-threads">{detail.threads}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
     {/if}
   </div>
 
