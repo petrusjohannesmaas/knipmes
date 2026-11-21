@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Monitor, Moon, Sun, Wrench } from '@lucide/svelte';
+  import MachineSwitcher from '$lib/components/MachineSwitcher.svelte';
   import { appearance } from '$lib/theme/appearance.svelte';
   import { appearanceTool, mainTools, type Tool, type ToolId } from '$lib/tools';
   import { cn } from '$lib/utils';
@@ -25,16 +26,8 @@
 </script>
 
 <aside class="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-  <div class="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
-    <div
-      class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm"
-    >
-      <Wrench class="size-4" />
-    </div>
-    <div class="min-w-0">
-      <p class="truncate text-sm font-semibold leading-tight">Knipmes</p>
-      <p class="truncate text-xs text-muted-foreground">System tools</p>
-    </div>
+  <div class="shrink-0 border-b border-sidebar-border p-3">
+    <MachineSwitcher />
   </div>
 
   <nav
@@ -86,6 +79,20 @@
   </nav>
 
   <div class="shrink-0 border-t border-sidebar-border p-3">
+    <div
+      class="mb-3 flex items-center gap-3 rounded-lg border border-sidebar-border bg-background/60 p-2"
+      data-testid="app-brand"
+    >
+      <div
+        class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm"
+      >
+        <Wrench class="size-4" />
+      </div>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold leading-tight">Knipmes</p>
+        <p class="truncate text-xs text-muted-foreground">System tools</p>
+      </div>
+    </div>
     <p class="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
       Colour mode
     </p>

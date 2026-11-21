@@ -15,10 +15,11 @@ The interface follows shadcn's conventions without the CLI or `bits-ui`:
 
 ## Window
 
-A sidebar on the left has three parts:
+A sidebar on the left has four parts:
 
-- A brand block with the Knipmes name.
+- A machine box with the hostname, the logged-in user, and the hostname's first letter in a primary-coloured square, with switch chevrons on the right. It names the machine the tools act on. Only this machine exists for now, so the chevrons do nothing.
 - The tools, each with its icon and title, in this order: Ping & Traceroute, Processes, Network Info, Services, Toolchains, Timers & Cron, then Appearance below a divider. The open tool has `aria-current="page"` and a highlighted row. The app opens on Ping & Traceroute.
+- A brand box with the Knipmes icon, name and "System tools" subtitle.
 - A Colour mode control with Light, Dark and System. It is the same choice the Appearance page offers.
 
 The pages sit in a scrolling content panel with a `max-w-6xl` column. Each one opens with a PageHeader, then uses cards for its controls, tables and output. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`. Dates show as "18 November 2026, 10:15", in 24-hour time, through the one formatter in `src/lib/dates.ts`.
@@ -67,11 +68,12 @@ The controller removes the previous inline custom properties from `<html>`, writ
 
 ## Backend
 
-`src-tauri/src/` holds one module per tool plus the machine module:
+`src-tauri/src/` holds one module per tool plus the machine and identity modules:
 
 | Module | Owns |
 |---|---|
 | `machine.rs` | All access to the outside world: running commands, streaming a command's output lines, reading files and folders, HTTP GET and the clock |
+| `identity.rs` | The machine's hostname and the logged-in user's name, for the sidebar's machine box |
 | `ping.rs` | Host validation, ping and traceroute runs, parsing their output, Stop |
 | `processes.rs` | The process list from `/proc`, CPU between samples, kill, renice, inspect |
 | `network.rs` | Addresses, interfaces, gateway, DNS, Tailscale, the public IP |

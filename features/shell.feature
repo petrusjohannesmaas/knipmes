@@ -9,6 +9,10 @@ Feature: App shell
     And the sidebar has no headings
     And the page heading is "Ping & Traceroute"
 
+  Scenario: The sidebar shows the machine and user
+    Given the app is open
+    Then the machine box shows this machine's hostname and user
+
   Scenario: Opening a tool from the sidebar
     Given the app is open
     When I click "Services"

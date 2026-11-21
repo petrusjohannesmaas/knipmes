@@ -7,6 +7,7 @@ use std::thread;
 use tauri::State;
 use tauri::ipc::Channel;
 
+use crate::identity::{self, Identity};
 use crate::machine::Host;
 use crate::network::{self, NetworkInfo};
 use crate::ping::{self, Kind, RunEvent, RunHandle};
@@ -65,6 +66,12 @@ impl NetRuns {
             handle.stop();
         }
     }
+}
+
+/// The machine's hostname and the logged-in user's name.
+#[tauri::command]
+pub fn machine_identity() -> Identity {
+    identity::read(&Host)
 }
 
 /// Start a ping or traceroute run and stream its events to the page.

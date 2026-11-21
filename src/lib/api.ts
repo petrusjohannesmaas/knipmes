@@ -1,5 +1,15 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
+export type MachineIdentity = {
+  hostname: string;
+  user: string;
+};
+
+/** The machine's hostname and the logged-in user's name. */
+export async function machineIdentity(): Promise<MachineIdentity> {
+  return invoke<MachineIdentity>('machine_identity');
+}
+
 export type NetKind = 'ping' | 'traceroute';
 
 export type RunEvent =

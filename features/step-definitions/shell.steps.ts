@@ -1,8 +1,12 @@
 import { Given, When, Then } from '@wdio/cucumber-framework';
+import { hostname, userInfo } from 'node:os';
 
 const SIDEBAR = '[data-testid="sidebar"]';
 const SIDEBAR_TITLES = '[data-testid="sidebar-tool"]';
 const PAGE_HEADING = '[data-testid="content-panel"] h1';
+const MACHINE_HOSTNAME = '[data-testid="machine-hostname"]';
+const MACHINE_USER = '[data-testid="machine-user"]';
+const MACHINE_INITIAL = '[data-testid="machine-initial"]';
 
 async function waitForShell() {
   await $(SIDEBAR).waitForExist({ timeout: 20_000 });
@@ -55,6 +59,17 @@ Then('the sidebar has no headings', async () => {
 Then('the page heading is {string}', async (title: string) => {
   const heading = await $(PAGE_HEADING).getText();
   expect(heading.trim()).toBe(title);
+});
+
+Then("the machine box shows this machine's hostname and user", async () => {
+  const expected = hostname();
+  await browser.waitUntil(
+    async () => (await $(MACHINE_HOSTNAME).getText()).trim() === expected,
+    { timeout: 5_000, timeoutMsg: `The machine box did not show ${expected}` },
+  );
+
+  expect((await $(MACHINE_USER).getText()).trim()).toBe(userInfo().username);
+  expect((await $(MACHINE_INITIAL).getText()).trim()).toBe(expected.charAt(0).toUpperCase());
 });
 
 When('I click {string}', async (title: string) => {

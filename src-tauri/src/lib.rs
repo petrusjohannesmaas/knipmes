@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod identity;
 pub mod machine;
 pub mod network;
 pub mod ping;
@@ -24,6 +25,7 @@ pub fn run() {
         .manage(commands::NetRuns::default())
         .manage(commands::ProcessSampler::default())
         .invoke_handler(tauri::generate_handler![
+            commands::machine_identity,
             commands::start_net_run,
             commands::stop_net_run,
             commands::list_processes,
