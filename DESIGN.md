@@ -4,7 +4,7 @@ Knipmes is a Tauri 2 desktop app for Debian 13 that holds small system tools in 
 
 ## Stack
 
-Tauri 2 (Rust) with Svelte 5 (runes) on Vite, Tailwind 4 and `@lucide/svelte`. The stack rules are the Desktop section of `the project's stack guide`. The app does not use `the shared app shell`. Its shell is its own, with a wider sidebar and a theme picker, because the tools are a flat list with an Appearance page rather than the icon rail the shared shell uses.
+Tauri 2 (Rust) with Svelte 5 (runes) on Vite, Tailwind 4 and `@lucide/svelte`. The app has its own shell, with a wider sidebar and a theme picker, because the tools are a flat list with an Appearance page.
 
 The interface follows shadcn's conventions without the CLI or `bits-ui`:
 

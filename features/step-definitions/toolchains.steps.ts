@@ -1,15 +1,11 @@
 /// <reference types="@wdio/globals/types" />
 /// <reference types="@wdio/native-types" />
-import { Given, Then, When } from '@wdio/cucumber-framework';
+import { Then, When } from '@wdio/cucumber-framework';
 
 const SIDEBAR = '[data-testid="sidebar"]';
 const SIDEBAR_TITLES = `${SIDEBAR} button`;
 const PAGE_HEADING = '[data-testid="content-panel"] h1';
 const ROW = '[data-testid="toolchain-row"]';
-
-Given('the app is open on a machine with all four', async () => {
-  await $(SIDEBAR).waitForExist({ timeout: 20_000 });
-});
 
 When('I open Toolchains', async () => {
   const clicked = await browser.execute(

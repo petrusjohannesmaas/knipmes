@@ -1,6 +1,6 @@
 /// <reference types="@wdio/globals/types" />
 /// <reference types="@wdio/native-types" />
-import { Given, Then, When } from '@wdio/cucumber-framework';
+import { Then, When } from '@wdio/cucumber-framework';
 
 const SIDEBAR = '[data-testid="sidebar"]';
 const SIDEBAR_TITLES = `${SIDEBAR} button`;
@@ -9,10 +9,6 @@ const ROW = '[data-testid="timers-row"]';
 const NAME = '[data-testid="timers-name"]';
 const SCHEDULE = '[data-testid="timers-schedule"]';
 const NEXT = '[data-testid="timers-next"]';
-
-Given('the app is open on this machine', async () => {
-  await $(SIDEBAR).waitForExist({ timeout: 20_000 });
-});
 
 When('I open Timers & Cron', async () => {
   const clicked = await browser.execute(

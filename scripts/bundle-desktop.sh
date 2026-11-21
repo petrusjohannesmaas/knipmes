@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Builds a release binary and stages it as a bundle in ~/bundles/APP_ID/ for installing.
-# Installs nothing here and needs no sudo.
 #
 # Usage: npm run desktop:bundle
 set -euo pipefail
