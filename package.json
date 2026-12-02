@@ -1,8 +1,8 @@
 {
   "name": "knipmes",
   "private": true,
-  "version": "0.1.0",
-  "description": "Knipmes, a window of small system tools",
+  "version": "0.2.0",
+  "description": "Everyday Linux system tools in one window",
   "type": "module",
   "scripts": {
     "dev": "vite",

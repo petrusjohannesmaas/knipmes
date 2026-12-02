@@ -13,7 +13,7 @@
 
 <th
   class={cn(
-    'h-10 whitespace-nowrap px-3 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground',
+    'h-9 whitespace-nowrap px-3 text-left align-middle text-xs font-medium text-muted-foreground',
     className,
   )}
   {...rest}

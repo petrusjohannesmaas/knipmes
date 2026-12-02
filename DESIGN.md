@@ -15,14 +15,21 @@ The interface follows shadcn's conventions without the CLI or `bits-ui`:
 
 ## Window
 
-A sidebar on the left has four parts:
+A sidebar on the left has three parts, from top to bottom:
 
-- A machine box with the hostname, the logged-in user, and the hostname's first letter in a primary-coloured square, with switch chevrons on the right. It names the machine the tools act on. Only this machine exists for now, so the chevrons do nothing.
 - The tools, each with its icon and title, in this order: Ping & Traceroute, Processes, Network Info, Services, Toolchains, Timers & Cron, then Appearance below a divider. The open tool has `aria-current="page"` and a highlighted row. The app opens on Ping & Traceroute.
-- A brand box with the Knipmes icon, name and "System tools" subtitle.
-- A Colour mode control with Light, Dark and System. It is the same choice the Appearance page offers.
+- A machine box at the bottom, with the hostname, the logged-in user, and the hostname's first letter in a primary-coloured square, with switch chevrons on the right. It names the machine the tools act on. Only this machine exists for now, so the chevrons do nothing.
+- A Colour mode control with Light, Dark and System, below the machine box. It is the same choice the Appearance page offers.
 
-The pages sit in a scrolling content panel with a `max-w-6xl` column. Each one opens with a PageHeader, then uses cards for its controls, tables and output. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`. Dates show as "18 November 2026, 10:15", in 24-hour time, through the one formatter in `src/lib/dates.ts`.
+The pages sit in a scrolling content panel with a `max-w-6xl` column. Each one opens with a PageHeader, then uses cards for its controls, tables and output. Table headers are sentence case.
+
+- Processes sorts by CPU, memory or PID (CPU first). Each row shows the command line under the name and a `Meter` bar under CPU and memory. CPU is out of 100%, and memory is relative to the largest process. A line above the table sums CPU and memory. Renice, Inspect, Kill and Force kill sit on one line, and Enter in the nice field applies it. Inspect opens a sheet from the right edge, which slides in unless the desktop asks for reduced motion.
+- Network Info opens with the route to the internet: the first non-loopback IPv4 address, the gateway and the public IP on one line, with Tailscale beside them. Interfaces list their own addresses, and DNS servers are numbered in the order the resolver uses them.
+- Services shows each unit's state as a coloured dot (green active, red failed, amber while changing state). Failed rows are tinted, and the header counts running and failed units. Filters are name, state (running, stopped, failed) and scope.
+- Toolchains shows installed and latest versions side by side. When an update exists, the parts of the latest version that changed are amber, with a line such as "2 major versions behind".
+- Timers & Cron lists timers soonest first, marks the next one, and names it in a line above the table. Run times show the date and how far away it is ("in 4 min", "11 min ago"). Cron has no last-run column, because cron keeps no run record. The card's description says so.
+
+The app icon is Lucide's `pocket-knife` in white on a blue rounded square. Its source is `src-tauri/icons/source/knipmes.svg`. Render it to a 1024px PNG and run `npx tauri icon src-tauri/icons/source/knipmes.png` to regenerate the icon set. The tool list lives in `src/lib/tools.ts`, and each tool is a page in `src/pages/`. Dates show as "18 November 2026, 10:15", in 24-hour time, through the one formatter in `src/lib/dates.ts`.
 
 ## Appearance and themes
 

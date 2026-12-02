@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Knipmes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.petrusjohannesmaas.knipmes",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -37,6 +37,10 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Petrus Johannes Maas",
+    "category": "Utility",
+    "shortDescription": "Everyday Linux system tools in one window",
+    "longDescription": "Knipmes puts the system tools you would otherwise open a terminal for in one window: ping and traceroute, running processes, network information, systemd services, language toolchains, and systemd timers and cron jobs. It runs as the logged-in user and never asks for root."
   }
 }

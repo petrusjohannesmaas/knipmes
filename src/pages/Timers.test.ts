@@ -118,7 +118,6 @@ describe('the Timers & Cron page', () => {
     expect(cell(mine, 'timers-cron-source')).toBe('crontab');
     expect(cell(mine, 'timers-cron-user')).toBe('alice');
     expect(cell(mine, 'timers-cron-next')).toBe('18 November 2026, 10:15');
-    expect(cell(mine, 'timers-cron-last')).toBe('not recorded');
 
     expect(cell(cronRow('17 * * * *'), 'timers-cron-source')).toBe('/etc/crontab');
     expect(cell(cronRow('17 * * * *'), 'timers-cron-user')).toBe('root');
