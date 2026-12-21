@@ -1,6 +1,7 @@
 /// <reference types="@wdio/globals/types" />
 /// <reference types="@wdio/native-types" />
-import { Then, When } from '@wdio/cucumber-framework';
+import { Given, Then, When } from '@wdio/cucumber-framework';
+import { fakeBackend } from './fakes';
 
 const SIDEBAR = '[data-testid="sidebar"]';
 const SIDEBAR_TITLES = `${SIDEBAR} button`;
@@ -51,4 +52,37 @@ Then('Node, Rust, Python and Go each show an installed version number', async ()
     },
     { timeout: 30_000, timeoutMsg: 'Not every language showed an installed version' },
   );
+});
+
+Given('the backend reports an outdated Node and a current Go', async () => {
+  await fakeBackend({
+    toolchains: [
+      { name: 'Node', installed: { state: 'Version', version: '24.11.1' }, latest: '26.13.1', warn: true },
+      { name: 'Go', installed: { state: 'Version', version: '1.27.4' }, latest: '1.27.4', warn: false },
+    ],
+  });
+});
+
+async function toolchainText(name: string): Promise<string> {
+  return browser.execute(
+    (selector, wanted) =>
+      [...document.querySelectorAll(selector)].find(
+        (row) => row.querySelector('[data-testid="toolchain-name"]')?.textContent?.trim() === wanted,
+      )?.textContent ?? '',
+    ROW,
+    name,
+  );
+}
+
+Then('{word} says {string}', async (name: string, text: string) => {
+  await browser.waitUntil(async () => (await toolchainText(name)).includes(text), {
+    timeout: 5_000,
+    timeoutMsg: `${name} did not say "${text}"`,
+  });
+});
+
+Then('{word} says nothing about being behind', async (name: string) => {
+  const text = await toolchainText(name);
+  expect(text).toContain('Up to date');
+  expect(text).not.toContain('behind');
 });

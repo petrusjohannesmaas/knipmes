@@ -1,6 +1,14 @@
 import '@wdio/tauri-service';
 import { APP_BINARY, EMBEDDED_PORT, resetToFirstPage } from './features/step-definitions/app';
 
+// The app asks Cloudflare for the public IP and endoflife.date for versions.
+// A proxy that refuses every connection keeps a test run from reaching them.
+// The app inherits this process's environment. The driver talks plain HTTP to
+// this machine, so it is not affected.
+process.env.HTTPS_PROXY = 'http://127.0.0.1:9';
+delete process.env.ALL_PROXY;
+delete process.env.all_proxy;
+
 // The service reads `tauri:options` at runtime. It is absent from the base
 // config capability type, so the cast crosses that gap.
 const capabilities = [
