@@ -1,6 +1,7 @@
 /// <reference types="@wdio/globals/types" />
 /// <reference types="@wdio/native-types" />
-import { Then, When } from '@wdio/cucumber-framework';
+import { Given, Then, When } from '@wdio/cucumber-framework';
+import { fakeBackend } from './fakes';
 
 const SIDEBAR = '[data-testid="sidebar"]';
 const SIDEBAR_TITLES = `${SIDEBAR} button`;
@@ -65,3 +66,70 @@ Then(
     );
   },
 );
+
+// Run times are set from the current time, since the page words them against it.
+Given('the backend reports timers out of order', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const timer = (name: string, lastRun: number | null, nextRun: number | null) => ({
+    name,
+    scope: 'system',
+    schedule: 'OnCalendar=daily',
+    activates: '',
+    last_run: lastRun,
+    next_run: nextRun,
+  });
+  await fakeBackend({
+    list_timers: {
+      timers: [
+        timer('never.timer', null, null),
+        timer('later.timer', null, now + 3 * 24 * 60 * 60),
+        timer('soon.timer', now - 11 * 60, now + 4 * 60),
+      ],
+      errors: [],
+    },
+    list_cron: { entries: [], errors: [] },
+  });
+});
+
+async function timerRow(name: string): Promise<string> {
+  return browser.execute(
+    (selectors, wanted) =>
+      [...document.querySelectorAll(selectors.row)].find(
+        (row) => row.querySelector(selectors.name)?.textContent?.trim() === wanted,
+      )?.textContent ?? '',
+    { row: ROW, name: NAME },
+    name,
+  );
+}
+
+Then('the timers are listed as {string}', async (names: string) => {
+  await browser.waitUntil(
+    async () =>
+      (await browser.execute(
+        (selector) =>
+          [...document.querySelectorAll(selector)].map((cell) => cell.textContent?.trim()).join(', '),
+        NAME,
+      )) === names,
+    { timeout: 5_000, timeoutMsg: `The timers were not listed as ${names}` },
+  );
+});
+
+Then('{string} ran {string} and runs next {string}', async (name: string, last: string, next: string) => {
+  const row = await timerRow(name);
+  expect(row).toContain(last);
+  expect(row).toContain(next);
+});
+
+Then('{string} runs next {string}', async (name: string, next: string) => {
+  expect(await timerRow(name)).toContain(next);
+});
+
+Then('the line above the table names {string} as next to run', async (name: string) => {
+  const line = await browser.execute(
+    () =>
+      [...document.querySelectorAll('span')].find((span) => span.textContent?.trim() === 'Next to run')
+        ?.parentElement?.textContent ?? '',
+  );
+  expect(line).toContain(name);
+  expect(line).toContain('in 4 min');
+});

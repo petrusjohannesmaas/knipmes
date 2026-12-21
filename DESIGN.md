@@ -123,4 +123,6 @@ The controller removes the previous inline custom properties from `<html>`, writ
 - The embedded WebDriver port is 4661, so runs do not clash with other Tauri projects.
 - The service launches the app once for the whole run, and every spec's session drives that same window. Before each spec, the harness reloads the webview so the frontend starts on Ping & Traceroute, the page a launch shows, without relaunching the app.
 - End-to-end scenarios only read the machine, apart from killing a `sleep` process the scenario started itself. They never change units, crontabs or other processes.
+- Scenarios whose result depends on what the machine is doing fake the backend with `fakeBackend` in `features/step-definitions/fakes.ts`, which answers Tauri's IPC requests from the test. `browser.tauri.mock()` does not reach commands the app calls through `@tauri-apps/api`.
+- `wdio.conf.ts` points `HTTPS_PROXY` at a closed port, so the app under test reaches no outside service. In a run, the public IP reads unavailable and the latest versions unknown unless a scenario fakes them.
 - `npm run desktop:bundle` builds a release binary with `scripts/bundle-desktop.sh` and stages it in `~/bundles/knipmes/`, ready to install on a machine.

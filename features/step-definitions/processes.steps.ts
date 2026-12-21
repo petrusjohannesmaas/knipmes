@@ -2,6 +2,7 @@
 /// <reference types="@wdio/native-types" />
 import { After, Given, Then, When } from '@wdio/cucumber-framework';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { fakeBackend } from './fakes';
 
 const SIDEBAR = '[data-testid="sidebar"]';
 const SIDEBAR_TITLES = `${SIDEBAR} button`;
@@ -123,4 +124,91 @@ After(async () => {
     started.kill('SIGKILL');
   }
   started = null;
+});
+
+function fakeProcess(pid: number, name: string, cpu: number, megabytes: number) {
+  return {
+    pid,
+    name,
+    user: 'alice',
+    cpu,
+    memory_bytes: megabytes * 1_048_576,
+    nice: 0,
+    command_line: `/usr/bin/${name}`,
+  };
+}
+
+const SHEET = '[data-testid="inspect-panel"]';
+
+// Each sort gives a different order, and none is the order sent.
+Given('the backend reports three processes', async () => {
+  const bravo = fakeProcess(200, 'bravo', 50, 100);
+  await fakeBackend({
+    list_processes: [fakeProcess(300, 'alpha', 1, 900), bravo, fakeProcess(100, 'charlie', 10, 500)],
+    inspect_process: { ...bravo, ppid: 1, state: 'S (sleeping)', start_time: 1_795_000_000, threads: 3 },
+  });
+});
+
+When('I sort the processes by {string}', async (label: string) => {
+  await $('[aria-label="Sort processes by"]').$(`button=${label}`).click();
+});
+
+Then('the processes are listed as {string}', async (names: string) => {
+  await browser.waitUntil(
+    async () =>
+      (await browser.execute(() =>
+        [...document.querySelectorAll('[data-testid="process-name"]')]
+          .map((cell) => cell.textContent?.trim())
+          .join(', '),
+      )) === names,
+    { timeout: 5_000, timeoutMsg: `The processes were not listed as ${names}` },
+  );
+});
+
+When('I press Inspect on {string}', async (name: string) => {
+  await browser.waitUntil(
+    () =>
+      browser.execute((wanted) => {
+        const row = [...document.querySelectorAll('[data-testid="process-row"]')].find(
+          (candidate) =>
+            candidate.querySelector('[data-testid="process-name"]')?.textContent?.trim() === wanted,
+        );
+        const button = row?.querySelector<HTMLElement>('[data-testid="inspect-button"]');
+        button?.click();
+        return Boolean(button);
+      }, name),
+    { timeout: 5_000, timeoutMsg: `No Inspect button for ${name}` },
+  );
+});
+
+// The sheet slides in, so wait for it to come to rest against the edge.
+Then('a side sheet for {string} covers the right edge of the window', async (name: string) => {
+  await browser.waitUntil(
+    () =>
+      browser.execute(
+        (selector, wanted) => {
+          const sheet = document.querySelector(selector);
+          if (!sheet) return false;
+          const box = sheet.getBoundingClientRect();
+          return (
+            sheet.querySelector('[data-testid="inspect-name"]')?.textContent?.trim() === wanted &&
+            Math.abs(box.right - document.documentElement.clientWidth) < 1 &&
+            Math.abs(box.top) < 1 &&
+            Math.abs(box.height - window.innerHeight) < 1 &&
+            box.width < window.innerWidth
+          );
+        },
+        SHEET,
+        name,
+      ),
+    { timeout: 5_000, timeoutMsg: `No side sheet for ${name} at the right edge` },
+  );
+});
+
+When('I close the side sheet', async () => {
+  await $('[data-testid="inspect-close-button"]').click();
+});
+
+Then('the side sheet is gone', async () => {
+  await $(SHEET).waitForExist({ reverse: true, timeout: 5_000 });
 });
